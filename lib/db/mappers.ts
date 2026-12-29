@@ -52,6 +52,7 @@ export const companyFromRow = (r: Row): { company: Company; design: InvoiceDesig
     modules: { inventory: true, ...(((r.settings as Partial<Settings>) || {}).modules || {}) },
     email: { ...defaultSettings().email, ...(((r.settings as Partial<Settings>) || {}).email || {}) },
     numbers: { prefixes: { ...(((r.settings as Partial<Settings>) || {}).numbers?.prefixes || {}) } },
+    legal: ((r.settings as Partial<Settings>) || {}).legal,
   },
   company: {
     ...emptyCompany(),

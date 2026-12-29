@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Pressable, Text, View } from 'react-native';
 import { ItemSheet } from '../../components/item-sheet';
 import { Picker } from '../../components/picker';
-import { Badge, Button, Card, Field, H, Note, Row, Screen, s } from '../../components/ui';
+import { Badge, Button, Card, Field, H, Note, Row, Screen, Segmented, s } from '../../components/ui';
 import * as A from '../../lib/actions';
 import { confirm } from '../../lib/confirm';
 import { printDoc, shareDocPdf } from '../../lib/pdf';
@@ -14,7 +14,8 @@ import { displayStatus, docTotals, formatDate, lineNet, money, monthlyTotals, po
 import { DOC_KINDS, NEXT_KINDS } from '../../shared/docs';
 import { emptyItem } from '../../shared/defaults';
 import { formatRate, taxProfile } from '../../shared/tax';
-import type { LineItem, SalesDoc } from '../../shared/types';
+import type { LineItem, SalesDoc, TaxCase } from '../../shared/types';
+import { TAX_CASES, isTaxFreeCase, taxCaseOf } from '../../shared/taxcases';
 
 const toDe = (iso: string) => (iso ? formatDate(iso) : '');
 const fromDe = (de: string) => {
@@ -70,7 +71,12 @@ export default function DocumentScreen() {
   const locked = doc.kind === 'invoice' && doc.status !== 'draft';
   const labels = positionLabels(doc.items);
   const tax = taxProfile(company);
-  const update = (p: Partial<SalesDoc>) => setDoc({ ...doc, ...p });
+  const update = (p: Partial<SalesDoc>) => {
+    const next = { ...doc, ...p };
+    // Reverse Charge, EU und Drittland: alle Positionen ohne Umsatzsteuer
+    if (isTaxFreeCase(next.recipient.taxCase) && next.items.some((i) => i.vat)) next.items = next.items.map((i) => ({ ...i, vat: 0 }));
+    setDoc(next);
+  };
 
   const status = (next: SalesDoc['status'], question?: string) => {
     const run = () => {
@@ -136,9 +142,22 @@ export default function DocumentScreen() {
 
         <H>{cfg.partner}</H>
         <Card>
-          <Row icon={UserRound} title={doc.recipient.name || `${cfg.partner} wählen`} sub={[doc.recipient.street, [doc.recipient.zip, doc.recipient.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || undefined}
+          <Row icon={UserRound} title={doc.recipient.name || `${cfg.partner} wählen`} sub={[doc.recipient.street, [doc.recipient.zip, doc.recipient.city].filter(Boolean).join(' '), doc.recipient.vatId].filter(Boolean).join(', ') || undefined}
             right={locked ? undefined : <ChevronRight size={18} color={C.muted} />} last onPress={locked ? undefined : () => setPick('customer')} />
         </Card>
+        {cfg.prices && doc.kind !== 'order' && company && !company.smallBusiness ? (
+          <View style={{ marginTop: 10 }}>
+            <Text style={s.label}>Steuerfall</Text>
+            {locked ? <Text style={{ color: C.ink2, marginBottom: 8 }}>{taxCaseOf(doc.recipient.taxCase).label}</Text> : (
+              <Segmented value={doc.recipient.taxCase || 'domestic'} options={TAX_CASES.map((t) => [t.id, t.short] as [TaxCase, string])}
+                onChange={(tc) => update({
+                  recipient: { ...doc.recipient, taxCase: tc === 'domestic' ? undefined : tc },
+                  items: tc === 'domestic' && isTaxFreeCase(doc.recipient.taxCase) ? doc.items.map((i) => ({ ...i, vat: i.vat || company.defaultVat })) : doc.items,
+                })} />
+            )}
+            {taxCaseOf(doc.recipient.taxCase).needsVatId && !doc.recipient.vatId ? <Note tone="warning">Für diesen Steuerfall muss die UID-Nummer des Kunden auf der Rechnung stehen – bitte beim Kunden eintragen.</Note> : null}
+          </View>
+        ) : null}
 
         <H>Angaben</H>
         <Card style={{ padding: 14, paddingBottom: 2 }}>
@@ -226,7 +245,7 @@ export default function DocumentScreen() {
         onClose={() => setPick(null)}
         onPick={(cid) => {
           const c = data.customers.find((x) => x.id === cid)!;
-          update({ customerId: c.id, recipient: { name: c.name, contactPerson: c.contactPerson, street: c.street, zip: c.zip, city: c.city, country: c.country, vatId: c.vatId } });
+          update({ customerId: c.id, recipient: { name: c.name, contactPerson: c.contactPerson, street: c.street, zip: c.zip, city: c.city, country: c.country, vatId: c.vatId, taxCase: doc.recipient.taxCase } });
           setPick(null);
         }} />
 

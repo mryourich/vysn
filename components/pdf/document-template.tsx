@@ -6,6 +6,7 @@ import { DOC_KINDS, docTexts } from '../../lib/docs';
 import type { Company, InvoiceDesign, SalesDoc } from '../../lib/types';
 import { Img, PageFrame, PageNumber, T, V } from './primitives';
 import type { Style } from './primitives';
+import { isTaxFreeCase, taxCaseOf } from '../../lib/taxcases';
 
 export type TemplateProps = { company: Company; doc: SalesDoc; design: InvoiceDesign; customerNumber?: string };
 
@@ -34,6 +35,7 @@ const LINE = '#dcdfe3';
 
 export function DocumentTemplate({ company, doc, design, customerNumber }: TemplateProps) {
   const isInvoice = doc.kind === 'invoice';
+  const taxFree = doc.kind !== 'order' && isTaxFreeCase(doc.recipient.taxCase);
   const cfg = DOC_KINDS[doc.kind];
   const prices = cfg.prices;
   const defaults = docTexts(design, doc.kind);
@@ -65,6 +67,8 @@ export function DocumentTemplate({ company, doc, design, customerNumber }: Templ
   if (customerNumber && doc.kind !== 'order') meta.push(['Kundennr.', customerNumber]);
   if (isInvoice && doc.serviceDate) meta.push(['Leistungsdatum', doc.serviceDate]);
   if (doc.dueDate) meta.push([cfg.dueLabel, formatDate(doc.dueDate)]);
+  // UID des Kunden: Pflicht bei Reverse Charge/EU und bei Rechnungen über 10.000 € brutto
+  if (taxFree && company.vatId) meta.push(['UID', company.vatId]);
 
   const page: Style = { fontFamily: font, fontSize: 9.5, color: INK, paddingTop: 42, paddingBottom: design.showFooter ? 96 : 50, paddingHorizontal: 50 };
 
@@ -233,6 +237,7 @@ export function DocumentTemplate({ company, doc, design, customerNumber }: Templ
       {prices && doc.items.some((i) => i.variant) ? (
         <T style={{ marginTop: 8, fontSize: 8.2, color: MUTED }}>Optionale Positionen und Alternativen (Beträge in Klammern) sind in der {cfg.totalLabel || 'Summe'} nicht enthalten.</T>
       ) : null}
+      {prices && taxFree ? <T style={[bold, { marginTop: 10, fontSize: 8.8 }]}>{taxCaseOf(doc.recipient.taxCase).note}</T> : null}
       {prices && company.smallBusiness ? <T style={{ marginTop: 10, fontSize: 8.5, color: MUTED }}>{tax.smallBusinessNote}</T> : null}
       {outro ? <T wrap={false} style={{ marginTop: 18 }}>{outro}</T> : null}
       {company.owner ? <T style={{ marginTop: 4 }}>{company.owner}</T> : null}

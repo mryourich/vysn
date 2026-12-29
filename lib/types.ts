@@ -133,6 +133,13 @@ export const DOC_KIND_LIST: DocKind[] = ['offer', 'confirmation', 'delivery', 'i
 export type OfferStatus = 'draft' | 'sent' | 'accepted' | 'declined';
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'cancelled';
 
+/**
+ * Steuerfall eines Belegs: Inland (normal) oder ohne österreichische Umsatzsteuer –
+ * Reverse Charge bei Bauleistungen, an Unternehmer in der EU, innergemeinschaftliche Lieferung,
+ * Ausfuhr oder im Inland nicht steuerbare Leistung (Drittland).
+ */
+export type TaxCase = 'domestic' | 'rcBau' | 'rcEu' | 'igl' | 'export' | 'nonTaxable';
+
 export type Recipient = {
   name: string;
   contactPerson: string;
@@ -141,6 +148,8 @@ export type Recipient = {
   city: string;
   country: string;
   vatId: string;
+  /** Steuerfall – gehört zum Empfänger, wird mit der Anschrift gespeichert (fehlt = Inland) */
+  taxCase?: TaxCase;
 };
 
 export type SalesDoc = {
@@ -277,7 +286,10 @@ export type EmailSettings = {
 /** Nummernkreis-Präfixe weiterer Belegarten (Rechnung/Angebot stehen in den Firmendaten) */
 export type NumberSettings = { prefixes: Partial<Record<DocKind, string>> };
 
-export type Settings = { accounting: AccountingSettings; modules: ModuleSettings; email: EmailSettings; numbers: NumberSettings };
+/** Zustimmung zu AGB und Auftragsverarbeitungsvertrag (je Firma, mit Fassung und Zeitpunkt) */
+export type LegalAcceptance = { termsVersion: string; dpaVersion: string; acceptedAt: string };
+
+export type Settings = { accounting: AccountingSettings; modules: ModuleSettings; email: EmailSettings; numbers: NumberSettings; legal?: LegalAcceptance };
 
 /** Kurzinfo einer Firma für den Firmenwechsler */
 export type CompanySummary = { id: string; name: string; logo: string; plan: PlanId; role?: string };

@@ -585,3 +585,11 @@
 .withdraw-box.ok { background: var(--primary-soft); border-color: transparent; color: #145a2c; }
 .withdraw-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
 .withdraw-error { color: var(--danger); font-size: 14px; }
+
+/* Rechtsseiten */
+.legal-meta { color: var(--muted); font-size: 14px; margin: -14px 0 22px; }
+.legal ul { padding-left: 20px; }
+.legal-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 10px 0 14px; }
+.legal-table th, .legal-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
+.legal-table th { color: var(--ink); font-weight: 600; }
+@media (max-width: 640px) { .legal-table { display: block; overflow-x: auto; } }

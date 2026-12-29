@@ -973,3 +973,8 @@ a.tr:hover, .tr[role='button']:hover { background: var(--surface-2); cursor: poi
 .limit-fill { height: 100%; border-radius: 999px; background: var(--success); transition: width 0.3s; }
 .limit-fill.tone-warning { background: var(--warning); }
 .limit-fill.tone-danger { background: var(--danger); }
+
+/* Zustimmungshinweis bei Registrierung und Einrichtung */
+.login-legal { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 4px 0 8px; }
+.login-legal a { color: var(--ink-2); text-decoration: underline; }
+.notice-danger { background: var(--danger-soft, #fdecec); color: var(--danger); }

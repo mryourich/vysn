@@ -7,7 +7,7 @@ import { DOC_ICONS } from '../../components/app/doc-list';
 import type { DocKind } from '../../lib/types';
 import { displayStatus, docTotals, formatDate, isOverdue, money, monthlySeries, periodFor, profitLoss, today } from '../../lib/calc';
 import { useStore } from '../../lib/store';
-import { accountingView, smallBusinessStatus, vatPeriods, vatReturn } from '../../lib/accounting';
+import { RKSV_CASH_LIMIT, accountingView, cashRegisterStatus, smallBusinessStatus, vatPeriods, vatReturn } from '../../lib/accounting';
 import { DOC_KINDS, docEditPath } from '../../lib/docs';
 import { RevenueChart } from '../../components/app/bar-chart';
 import { Badge, PageHeader, StatCard } from '../../components/app/ui';
@@ -31,6 +31,8 @@ export default function DashboardPage() {
   const dueUva = uvas.find((r) => r.period.to < now && r.due >= now) || (view.uva && month < 2 ? vatPeriods(year - 1, view.vatPeriod).map((p) => vatReturn(data, p, data.settings.accounting.vatBasis)).find((r) => r.due >= now) : undefined);
   // Ab Oktober: bei gutem Gewinn rechtzeitig an Steuerplanung denken
   const yearEndTip = month >= 9 && plYear.result > 15000;
+  // Registrierkassenpflicht (§ 131b BAO): Barumsätze im Blick behalten
+  const rksv = cashRegisterStatus(data, year);
 
   const invoices = data.documents.filter((d) => d.kind === 'invoice');
   const openInvoices = invoices.filter((d) => d.status === 'sent');
@@ -101,6 +103,13 @@ export default function DashboardPage() {
               <li><Link href="/app/umsatzsteuer">
                 <AlertTriangle size={16} className={limit.tone === 'danger' ? 'text-danger' : 'text-warning'} />
                 <span><strong>{limit.tone === 'danger' ? 'Kleinunternehmergrenze überschritten' : 'Kleinunternehmergrenze bald erreicht'}</strong><small>{money(limit.revenue)} von {money(limit.limit)} brutto – mit der Steuerberatung abstimmen</small></span>
+                <b>Details</b>
+              </Link></li>
+            ) : null}
+            {rksv.required || rksv.near ? (
+              <li><Link href="/app/ausgaben?art=einnahmen">
+                <AlertTriangle size={16} className={rksv.required ? 'text-danger' : 'text-warning'} />
+                <span><strong>{rksv.required ? 'Registrierkassenpflicht prüfen' : 'Barumsätze nähern sich der Kassengrenze'}</strong><small>{money(rksv.cash)} Barumsatz {year} – ab {money(RKSV_CASH_LIMIT)} (und 15.000 € Jahresumsatz) ist eine Registrierkasse Pflicht</small></span>
                 <b>Details</b>
               </Link></li>
             ) : null}

@@ -68,10 +68,14 @@ export default function VatPage() {
             {ret.rates.map((r) => (
               <div key={r.rate} className="pl-row pl-indent"><span>{r.kz ? `KZ ${r.kz} · ` : ''}{r.rate} % – Steuer {money(r.tax)}</span><span className="pl-pct hide-sm" /><span>{money(r.base)}</span></div>
             ))}
+            {ret.exports ? <div className="pl-row pl-indent"><span>KZ 011 · Ausfuhrlieferungen (steuerfrei)</span><span className="pl-pct hide-sm" /><span>{money(ret.exports)}</span></div> : null}
+            {ret.igl ? <div className="pl-row pl-indent"><span>KZ 017 · innergemeinschaftliche Lieferungen (steuerfrei)</span><span className="pl-pct hide-sm" /><span>{money(ret.igl)}</span></div> : null}
+            {ret.reverseCharge ? <div className="pl-row pl-indent"><span>KZ 021 · Steuerschuld übergegangen (Bauleistungen)</span><span className="pl-pct hide-sm" /><span>{money(ret.reverseCharge)}</span></div> : null}
             {ret.taxFree ? <div className="pl-row pl-indent"><span>steuerfrei / 0 % (Zuordnung durch die Kanzlei)</span><span className="pl-pct hide-sm" /><span>{money(ret.taxFree)}</span></div> : null}
             <div className="pl-row"><span>Umsatzsteuer gesamt</span><span className="pl-pct hide-sm" /><span>{money(ret.outputVat)}</span></div>
             <div className="pl-row"><span>KZ 060 · Vorsteuern</span><span className="pl-pct hide-sm" /><span>– {money(ret.inputVat)}</span></div>
             <div className="pl-row pl-strong"><span>KZ 095 · {ret.payable >= 0 ? 'Zahllast' : 'Gutschrift'}</span><span className="pl-pct hide-sm" /><span className={ret.payable > 0 ? 'text-danger' : ''}>{money(Math.abs(ret.payable))}</span></div>
+            {ret.nonTaxable ? <div className="pl-row"><span>Nicht im Inland steuerbar (EU-Leistungen → ZM, Drittland) – nicht in KZ 000</span><span className="pl-pct hide-sm" /><span>{money(ret.nonTaxable)}</span></div> : null}
           </div>
           <p className="muted small pad-s">Vorschau aus Ihren Rechnungen und Belegen. Die Voranmeldung reicht Ihre Steuerberatung bzw. Sie über FinanzOnline ein – Sonderfälle (innergemeinschaftliche Umsätze, Reverse Charge, Eigenverbrauch) ergänzt die Kanzlei.</p>
         </section>

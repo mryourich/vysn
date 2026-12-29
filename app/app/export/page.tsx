@@ -4,10 +4,11 @@ import { useMemo, useState } from 'react';
 import { ChevronDown, Download, FileSpreadsheet, Info, ListChecks } from 'lucide-react';
 import { MONTHS_LONG, formatDate, money, periodFor } from '../../../lib/calc';
 import {
-  ACCOUNTS, TAX_CODES, accountingView, bmdCsv, bookings as buildBookings, defaultAccount, openItemsCsv, receiptListCsv, rzlCsv, toWindows1252,
+  ACCOUNTS, TAX_CODES, accountingView, bmdCsv, bookings as buildBookings, defaultAccount, openItemsCsv, receiptListCsv, rzlCsv, toWindows1252, zmCsv, zmEntries,
 } from '../../../lib/accounting';
 import { useStore } from '../../../lib/store';
 import { isAdminRole } from '../../../lib/team';
+import { taxCaseOf } from '../../../lib/taxcases';
 import type { AccountingSettings } from '../../../lib/types';
 import { Field, PageHeader, Segmented } from '../../../components/app/ui';
 
@@ -67,6 +68,7 @@ export default function ExportPage() {
         <div className="secondary-actions mt">
           <button className="btn" onClick={() => save(`${stem}_Belegliste.csv`, receiptListCsv(data, period))}><ListChecks size={16} /> Belegliste (CSV)</button>
           {!view.ea ? <button className="btn" onClick={() => save(`${stem}_Offene_Posten.csv`, openItemsCsv(data, period.to))}><ListChecks size={16} /> Offene Posten zum {formatDate(period.to)}</button> : null}
+          {zmEntries(data, period).length ? <button className="btn" onClick={() => save(`${stem}_ZM.csv`, zmCsv(data, period))}><ListChecks size={16} /> Zusammenfassende Meldung (EU)</button> : null}
         </div>
         {list.length ? (
           <div className="table datev-table mt">
@@ -78,7 +80,7 @@ export default function ExportPage() {
                 <span className="td-muted hide-sm ellipsis">{b.text}</span>
                 <span>{b.account}</span>
                 <span>{b.contra}</span>
-                <span className="td-muted hide-sm">{b.taxKind ? `${b.taxKind === 'ust' ? 'USt' : 'VSt'} ${b.rate} %` : '–'}</span>
+                <span className="td-muted hide-sm">{b.taxKind === 'ust' || b.taxKind === 'vst' ? `${b.taxKind === 'ust' ? 'USt' : 'VSt'} ${b.rate} %` : b.taxKind ? taxCaseOf(b.taxKind).short : '–'}</span>
                 <span className="td-num">{money(b.gross)}</span>
               </div>
             ))}

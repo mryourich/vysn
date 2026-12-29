@@ -1,6 +1,7 @@
 import { docTotals, expenseGross, expenseVat, periodFor, profitLoss, REVENUE_INCOME, round2 } from './calc';
 import type { Period } from './calc';
-import type { AccountingSettings, Company, Data, Expense, Industry, LegalForm } from './types';
+import type { AccountingSettings, Company, Data, Expense, Industry, LegalForm, SalesDoc, TaxCase } from './types';
+import { isTaxFreeCase } from './taxcases';
 
 /**
  * Buchhaltung für Österreich: Profil je Rechtsform, Kontenplan nach dem Einheitskontenrahmen (EKR),
@@ -117,6 +118,11 @@ export const ACCOUNTS: { key: AccountKey; label: string; account: string; group:
   { key: 'revenue10', label: 'Erlöse 10 %', account: '4010', group: 'Erlöse' },
   { key: 'revenue0', label: 'Erlöse steuerfrei / 0 %', account: '4030', group: 'Erlöse' },
   { key: 'revenueSmall', label: 'Erlöse Kleinunternehmer (unecht steuerfrei)', account: '4060', group: 'Erlöse' },
+  { key: 'revenueRcBau', label: 'Erlöse Reverse Charge Bauleistungen', account: '4040', group: 'Erlöse' },
+  { key: 'revenueEu', label: 'Erlöse Leistungen an EU-Unternehmer', account: '4070', group: 'Erlöse' },
+  { key: 'revenueIgl', label: 'Erlöse innergemeinschaftliche Lieferungen', account: '4100', group: 'Erlöse' },
+  { key: 'revenueExport', label: 'Erlöse Ausfuhrlieferungen', account: '4150', group: 'Erlöse' },
+  { key: 'revenueNonTaxable', label: 'Erlöse nicht steuerbar (Drittland)', account: '4160', group: 'Erlöse' },
   { key: 'otherIncome', label: 'Sonstige betriebliche Erträge', account: '4800', group: 'Erlöse' },
   { key: 'grants', label: 'Förderungen & Zuschüsse', account: '4880', group: 'Erlöse' },
   { key: 'refunds', label: 'Erstattungen', account: '4890', group: 'Erlöse' },
@@ -146,11 +152,18 @@ export const defaultAccount = (key: AccountKey) => ACCOUNTS.find((a) => a.key ==
 export const account = (s: AccountingSettings, key: AccountKey) => s.accounts[key]?.trim() || defaultAccount(key) || defaultAccount('expense:Sonstiges');
 
 /** Steuercodes je Software – Vorschlag, in den Exporteinstellungen änderbar */
-export const TAX_CODES: { key: 'ust' | 'vst'; label: string; bmd: string; rzl: string }[] = [
+export type TaxCodeKey = 'ust' | 'vst' | 'rcBau' | 'rcEu' | 'igl' | 'export' | 'nonTaxable';
+export const TAX_CODES: { key: TaxCodeKey; label: string; bmd: string; rzl: string }[] = [
   { key: 'ust', label: 'Umsatzsteuer (Erlöse)', bmd: '03', rzl: 'U' },
   { key: 'vst', label: 'Vorsteuer (Aufwand)', bmd: '01', rzl: 'V' },
+  // Codes der Sonderfälle unterscheiden sich je Kanzlei – leer lassen oder von der Kanzlei übernehmen
+  { key: 'rcBau', label: 'Reverse Charge Bauleistungen', bmd: '', rzl: '' },
+  { key: 'rcEu', label: 'Reverse Charge EU (sonstige Leistung)', bmd: '', rzl: '' },
+  { key: 'igl', label: 'Innergemeinschaftliche Lieferung', bmd: '', rzl: '' },
+  { key: 'export', label: 'Ausfuhrlieferung', bmd: '', rzl: '' },
+  { key: 'nonTaxable', label: 'Nicht steuerbar (Drittland)', bmd: '', rzl: '' },
 ];
-export const taxCode = (s: AccountingSettings, key: 'ust' | 'vst') =>
+export const taxCode = (s: AccountingSettings, key: TaxCodeKey) =>
   s.taxCodes[key]?.trim() || TAX_CODES.find((t) => t.key === key)![s.software];
 
 // ---------------------------------------------------------------- Buchungen
@@ -168,10 +181,15 @@ export type Booking = {
   net: number;
   tax: number;
   rate: number;
-  /** ust, vst oder leer (keine Steuer) */
-  taxKind: 'ust' | 'vst' | '';
+  /** ust, vst, ein steuerfreier Steuerfall oder leer (keine Steuer) */
+  taxKind: 'ust' | 'vst' | Exclude<TaxCase, 'domestic'> | '';
   text: string;
 };
+
+const CASE_ACCOUNT: Record<Exclude<TaxCase, 'domestic'>, AccountKey> = {
+  rcBau: 'revenueRcBau', rcEu: 'revenueEu', igl: 'revenueIgl', export: 'revenueExport', nonTaxable: 'revenueNonTaxable',
+};
+const docCase = (doc: SalesDoc) => (isTaxFreeCase(doc.recipient.taxCase) ? doc.recipient.taxCase as Exclude<TaxCase, 'domestic'> : null);
 
 const revenueKey = (rate: number, small: boolean) =>
   small ? 'revenueSmall' : rate >= 20 ? 'revenue20' : rate >= 13 ? 'revenue13' : rate >= 10 ? 'revenue10' : 'revenue0';
@@ -198,7 +216,13 @@ export function bookings(data: Data, period: Period): Booking[] {
     if (doc.kind !== 'invoice' || doc.status === 'draft' || doc.status === 'cancelled') continue;
     const debtor = debtorAccount(data, doc.customerId);
     const t = docTotals(doc.items, small);
-    if (inRange(doc.date)) {
+    const tc = docCase(doc);
+    if (inRange(doc.date) && tc) {
+      out.push({
+        date: doc.date, receipt: doc.number, symbol: 'AR', account: debtor, contra: account(s, CASE_ACCOUNT[tc]),
+        gross: t.net, net: t.net, tax: 0, rate: 0, taxKind: tc, text: (doc.recipient.name || 'Rechnung').slice(0, 60),
+      });
+    } else if (inRange(doc.date)) {
       for (const g of t.vatGroups) {
         out.push({
           date: doc.date, receipt: doc.number, symbol: 'AR', account: debtor, contra: account(s, revenueKey(g.rate, small)),
@@ -249,7 +273,7 @@ export function bmdCsv(data: Data, list: Booking[]) {
   const head = ['satzart', 'konto', 'gkonto', 'belegnr', 'belegdat', 'buchsymbol', 'buchcode', 'prozent', 'steuercode', 'betrag', 'steuer', 'text'];
   const rows = list.map((b) => line([
     '0', b.account, b.contra, b.receipt.slice(0, 20), ddmmyyyy(b.date), b.symbol, '1',
-    b.taxKind ? num(b.rate) : '', b.taxKind ? taxCode(s, b.taxKind) : '', num(b.gross), b.taxKind ? num(b.tax) : '', b.text,
+    b.taxKind ? num(b.rate) : '', b.taxKind ? taxCode(s, b.taxKind) : '', num(b.gross), b.taxKind === 'ust' || b.taxKind === 'vst' ? num(b.tax) : '', b.text,
   ]));
   return [line(head), ...rows].join('\r\n') + '\r\n';
 }
@@ -263,7 +287,7 @@ export function rzlCsv(data: Data, list: Booking[]) {
   const head = ['Belegdatum', 'Belegnummer', 'Buchungssymbol', 'Konto', 'Gegenkonto', 'Betrag', 'Steuersatz', 'Steuerart', 'Steuerbetrag', 'Buchungstext'];
   const rows = list.map((b) => line([
     ddmmyyyy(b.date), b.receipt, b.symbol, b.account, b.contra, num(b.gross),
-    b.taxKind ? num(b.rate) : '0,00', b.taxKind ? taxCode(s, b.taxKind) : '', b.taxKind ? num(b.tax) : '0,00', b.text,
+    b.taxKind ? num(b.rate) : '0,00', b.taxKind ? taxCode(s, b.taxKind) : '', num(b.tax), b.text,
   ]));
   return [line(head), ...rows].join('\r\n') + '\r\n';
 }
@@ -298,6 +322,31 @@ export function openItemsCsv(data: Data, until: string) {
   return [line(head), ...rows.map(line)].join('\r\n') + '\r\n';
 }
 
+/**
+ * Zusammenfassende Meldung (ZM): innergemeinschaftliche Lieferungen und Leistungen an EU-Unternehmer,
+ * je UID des Kunden summiert (Lieferung = L, sonstige Leistung = S).
+ */
+export function zmEntries(data: Data, period: Period) {
+  const small = !!data.company?.smallBusiness;
+  const sums = new Map<string, { vatId: string; name: string; kind: 'L' | 'S'; amount: number }>();
+  for (const d of data.documents) {
+    if (d.kind !== 'invoice' || d.status === 'draft' || d.status === 'cancelled' || d.date < period.from || d.date > period.to) continue;
+    const tc = d.recipient.taxCase;
+    if (tc !== 'igl' && tc !== 'rcEu') continue;
+    const kind = tc === 'igl' ? 'L' : 'S';
+    const key = `${d.recipient.vatId}|${kind}`;
+    const e = sums.get(key) || { vatId: d.recipient.vatId, name: d.recipient.name, kind, amount: 0 };
+    e.amount = round2(e.amount + docTotals(d.items, small).net);
+    sums.set(key, e);
+  }
+  return [...sums.values()].sort((a, b) => a.vatId.localeCompare(b.vatId));
+}
+
+export function zmCsv(data: Data, period: Period) {
+  const head = ['UID-Nummer', 'Kunde', 'Art (L = Lieferung, S = sonstige Leistung)', 'Bemessungsgrundlage'];
+  return [line(head), ...zmEntries(data, period).map((e) => line([e.vatId, e.name, e.kind, num(e.amount)]))].join('\r\n') + '\r\n';
+}
+
 /** Windows-1252 – erwarten BMD und RZL beim Import. */
 export function toWindows1252(text: string): Uint8Array {
   const special: Record<string, number> = { '€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '–': 0x96, '—': 0x97 };
@@ -322,6 +371,14 @@ export type VatReturn = {
   rates: { rate: number; kz: string; base: number; tax: number }[];
   /** steuerfreie Umsätze (0 %) */
   taxFree: number;
+  /** KZ 011: Ausfuhrlieferungen */
+  exports: number;
+  /** KZ 017: innergemeinschaftliche Lieferungen */
+  igl: number;
+  /** KZ 021: Steuerschuld auf den Leistungsempfänger übergegangen (Bauleistungen) */
+  reverseCharge: number;
+  /** Nicht im Inland steuerbar (EU-Leistungen nach § 3a Abs. 6, Drittland) – nicht in KZ 000; EU-Leistungen in die ZM */
+  nonTaxable: number;
   outputVat: number;
   /** KZ 060: Vorsteuer */
   inputVat: number;
@@ -339,10 +396,13 @@ export function vatReturn(data: Data, period: Period, basis: AccountingSettings[
     byRate.set(rate, { base: r.base + base, tax: r.tax + tax });
   };
   const inRange = (d: string) => !!d && d >= period.from && d <= period.to;
+  const special = { export: 0, igl: 0, rcBau: 0, rcEu: 0, nonTaxable: 0 };
   for (const doc of data.documents) {
     if (doc.kind !== 'invoice' || doc.status === 'draft' || doc.status === 'cancelled') continue;
     const when = basis === 'ist' ? (doc.status === 'paid' ? doc.paidDate || doc.date : '') : doc.date;
     if (!inRange(when)) continue;
+    const tc = docCase(doc);
+    if (tc) { special[tc] += docTotals(doc.items, small).net; continue; }
     for (const g of docTotals(doc.items, small).vatGroups) add(small ? 0 : g.rate, g.net, small ? 0 : g.vat);
   }
   let inputVat = 0;
@@ -355,12 +415,13 @@ export function vatReturn(data: Data, period: Period, basis: AccountingSettings[
     .map(([rate, v]) => ({ rate, kz: RATE_KZ[rate] || '', base: round2(v.base), tax: round2(v.tax) }));
   const taxFree = round2(byRate.get(0)?.base || 0);
   const outputVat = round2(rates.reduce((s, r) => s + r.tax, 0));
-  const total = round2(rates.reduce((s, r) => s + r.base, 0) + taxFree);
+  const total = round2(rates.reduce((s, r) => s + r.base, 0) + taxFree + special.export + special.igl + special.rcBau);
   const [y, m] = period.to.split('-').map(Number);
   const dueMonth = m + 2 > 12 ? m + 2 - 12 : m + 2;
   const dueYear = m + 2 > 12 ? y + 1 : y;
   return {
     period, due: `${dueYear}-${String(dueMonth).padStart(2, '0')}-15`, total, rates, taxFree, outputVat,
+    exports: round2(special.export), igl: round2(special.igl), reverseCharge: round2(special.rcBau), nonTaxable: round2(special.rcEu + special.nonTaxable),
     inputVat: round2(inputVat), payable: round2(outputVat - inputVat),
   };
 }
@@ -377,4 +438,22 @@ export function smallBusinessStatus(data: Data, year: number) {
   const revenue = round2(pl.revenue + pl.outputVat);
   const share = revenue / SMALL_BUSINESS_LIMIT_AT;
   return { revenue, limit: SMALL_BUSINESS_LIMIT_AT, share, tone: share >= 1 ? 'danger' as const : share >= 0.8 ? 'warning' as const : 'success' as const };
+}
+
+// ---------------------------------------------------------------- Registrierkassenpflicht
+
+/** Österreich: Registrierkassenpflicht ab 15.000 € Jahresumsatz, wenn die Barumsätze 7.500 € übersteigen (netto) */
+export const RKSV_TOTAL_LIMIT = 15_000;
+export const RKSV_CASH_LIMIT = 7_500;
+
+/** Barumsätze (Einnahmen „Barverkauf“) gegenüber den Grenzen der Registrierkassenpflicht */
+export function cashRegisterStatus(data: Data, year: number) {
+  const small = !!data.company?.smallBusiness;
+  let cash = 0;
+  for (const e of data.expenses) {
+    if (e.kind === 'income' && e.category === 'Barverkauf' && e.date.startsWith(String(year))) cash += small ? expenseGross(e) : e.net;
+  }
+  const total = profitLoss(data, periodFor(year, 'year'), 'accrual').revenue;
+  const required = total > RKSV_TOTAL_LIMIT && cash > RKSV_CASH_LIMIT;
+  return { cash: round2(cash), total, required, near: !required && cash > RKSV_CASH_LIMIT * 0.7 };
 }

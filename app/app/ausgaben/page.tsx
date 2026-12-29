@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ArrowDownLeft, Plus, Search, Trash2, Wallet } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, Plus, Search, Trash2, Wallet } from 'lucide-react';
 import { MONTHS_LONG, currencySymbol, expenseGross, formatDate, money, round2, today } from '../../../lib/calc';
 import { formatRate, taxProfile } from '../../../lib/tax';
 import { useStore } from '../../../lib/store';
@@ -10,6 +10,7 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../../../lib/types';
 import type { Expense } from '../../../lib/types';
 import { Empty, Field, Modal, NumberInput, PageHeader, Segmented, StatCard, VatSelect, useCreateAction } from '../../../components/app/ui';
 import { QuotaBar } from '../../../components/app/quota';
+import { cashRegisterStatus } from '../../../lib/accounting';
 
 const blank = (vat: number, kind: Expense['kind'] = 'expense'): Expense => ({
   id: '', kind, date: today(), supplier: '', description: '', category: kind === 'income' ? 'Barverkauf' : 'Material & Waren', net: 0, vat, receiptNo: '',
@@ -57,6 +58,7 @@ function Expenses() {
   }
   const yearAll = data.expenses.filter((e) => e.date.startsWith(year));
   const sumOf = (kind: Expense['kind']) => yearAll.filter((e) => e.kind === kind).reduce((s, e) => s + amountOf(e), 0);
+  const rksv = cashRegisterStatus(data, Number(year) || new Date().getFullYear());
   const categories = filter === 'income' ? INCOME_CATEGORIES : filter === 'expense' ? EXPENSE_CATEGORIES : [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES];
 
   return (
@@ -67,6 +69,13 @@ function Expenses() {
           <button className="btn btn-primary" onClick={() => setEditing(blank(defaultVat))}><Plus size={16} /> Ausgabe erfassen</button>
         </>} />
       <QuotaBar kind="booking" />
+      {rksv.required || rksv.near ? (
+        <div className={`notice ${rksv.required ? 'notice-danger' : 'notice-warn'} mb`}><AlertTriangle size={16} />
+          <span>{rksv.required
+            ? <>Barumsätze {year}: <strong>{money(rksv.cash)}</strong>. Ab 7.500 € Barumsatz (bei mehr als 15.000 € Jahresumsatz) brauchen Sie eine <strong>Registrierkasse mit Signatur</strong> (§ 131b BAO). VYSNER One ersetzt keine Registrierkasse – bitte mit der Steuerberatung klären.</>
+            : <>Barumsätze {year}: <strong>{money(rksv.cash)}</strong> – die Grenze für die Registrierkassenpflicht liegt bei 7.500 € (bei mehr als 15.000 € Jahresumsatz).</>}</span>
+        </div>
+      ) : null}
 
       <div className="stats stats-3">
         <StatCard label={`Ausgaben ${year}`} value={money(sumOf('expense'))} sub={small ? 'brutto' : 'netto'} />

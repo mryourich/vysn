@@ -28,7 +28,9 @@ export function SiteFooter() {
         <div>
           <h4>Rechtliches</h4>
           <Link href="/impressum">Impressum</Link>
+          <Link href="/agb">AGB</Link>
           <Link href="/datenschutz">Datenschutz</Link>
+          <Link href="/avv">Auftragsverarbeitung (AVV)</Link>
           <Link href="/widerruf">Vertrag widerrufen</Link>
         </div>
       </div>
