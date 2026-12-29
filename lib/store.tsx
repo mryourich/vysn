@@ -13,6 +13,8 @@ import { clearUserCache, loadMeta, loadSnapshot, saveMeta, saveSnapshot } from '
 import { SyncError, isProvisional, mergeOps, opsEmpty, opsSize, provisionalNumber } from './db/ops';
 import type { Ops, Rejection } from './db/ops';
 import { REMOTE_TABLES, applyRemote, changeId, remoteKey } from './db/remote';
+import { RECORD_LISTS } from './records';
+import type { RecordItem, RecordType } from './records';
 import type { RemoteChange } from './db/remote';
 import { aiAddonActive, canAddCompany, countUsage, hasFeature, usageQuota } from './plans';
 import type { Feature, UpgradeTopic } from './plans';
@@ -22,7 +24,7 @@ import type { Company, CompanySummary, Customer, Data, DocKind, Expense, Invoice
 import { DOC_KIND_LIST } from './types';
 import { docPrefix } from './docs';
 import { advance, alreadyCreated, dueDateFor, dueTemplates, servicePeriod } from './recurring';
-import type { Recurrence } from './types';
+import type { PaymentMethod, Recurrence } from './types';
 
 /**
  * idle    – alles gespeichert
@@ -97,7 +99,12 @@ type Store = {
   createDoc: (kind: DocKind, customerId?: string) => Promise<SalesDoc | null>;
   saveDoc: (doc: SalesDoc) => void;
   deleteDoc: (id: string) => void;
-  setDocStatus: (id: string, status: SalesDoc['status'], paidDate?: string) => void;
+  setDocStatus: (id: string, status: SalesDoc['status'], paidDate?: string, paidMethod?: PaymentMethod) => void;
+  /** Projekte, Zeiten, Fahrten, Anlagen, Kassabewegungen speichern (ohne Id: neu) */
+  saveRecord: <T extends RecordItem>(type: RecordType, item: T) => T;
+  deleteRecord: (type: RecordType, id: string) => void;
+  /** Tabelle für Etappe 3 vorhanden (sonst SQL-Datei fehlt) */
+  recordsReady: boolean;
   convertDoc: (sourceId: string, kind: DocKind) => Promise<SalesDoc | null>;
   duplicateDoc: (id: string) => Promise<SalesDoc | null>;
   /** Fällige Serienrechnungen als Entwürfe anlegen – gibt die neuen Rechnungen zurück */
@@ -172,6 +179,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const needsRefresh = useRef(false);
   const companyChanged = useRef(false);
   const supa = adapter instanceof SupabaseAdapter ? adapter : null;
+  const [recordsReady, setRecordsReady] = useState(true);
   const userId = session?.user.id ?? null;
   const userRef = useRef(userId);
   userRef.current = userId;
@@ -249,6 +257,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
       }
       const loaded = await adapter.load(companyId);
+      setRecordsReady(supa ? supa.recordsReady : true);
       serverRef.current = loaded;
       needsRefresh.current = false;
       setData(loaded);
@@ -554,6 +563,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const handler = (table: RemoteChange['table']) => (payload: { eventType: RemoteChange['type']; new: Record<string, unknown>; old: Record<string, unknown> }) =>
       onRemoteRef.current({ table, type: payload.eventType, row: payload.new || {}, old: payload.old || {} });
     for (const table of REMOTE_TABLES) {
+      // Ohne SQL-Datei der Etappe 3 gibt es die Tabelle nicht – ein Abo darauf würde den ganzen Kanal stören
+      if (table === 'records' && !recordsReady) continue;
       const filter = table === 'companies' ? `id=eq.${activeCompanyId}` : `company_id=eq.${activeCompanyId}`;
       channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table, filter }, handler(table));
       channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter }, handler(table));
@@ -569,7 +580,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
     if (process.env.NEXT_PUBLIC_E2E === '1') (window as unknown as { __vysnRemote?: (c: RemoteChange) => void }).__vysnRemote = (c) => onRemoteRef.current(c);
     return () => { sb.removeChannel(channel); };
-  }, [supa, activeCompanyId, userId]);
+  }, [supa, activeCompanyId, userId, recordsReady]);
 
   // Wieder online, App wieder im Vordergrund: sofort senden
   useEffect(() => {
@@ -811,7 +822,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return { ...d, materials, documents: d.documents.filter((x) => x.id !== id) };
   }), [update]);
 
-  const setDocStatus = useCallback((id: string, status: SalesDoc['status'], paidDate?: string) => update((d) => {
+  const setDocStatus = useCallback((id: string, status: SalesDoc['status'], paidDate?: string, paidMethod?: PaymentMethod) => update((d) => {
     const doc = d.documents.find((x) => x.id === id);
     if (!doc) return d;
     // Mit vorläufiger Nummer (offline erstellt) nicht festschreiben – erst nach dem Abgleich
@@ -837,7 +848,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         stockBooked = false;
       }
     }
-    const next: SalesDoc = { ...doc, status, stockBooked, paidDate: status === 'paid' ? paidDate || doc.paidDate || today() : '' };
+    const next: SalesDoc = {
+      ...doc, status, stockBooked, paidDate: status === 'paid' ? paidDate || doc.paidDate || today() : '',
+      ...(status === 'paid' && paidMethod ? { paidMethod } : status !== 'paid' && doc.paidMethod ? { paidMethod: 'bank' as const } : {}),
+    };
     return { ...d, materials, documents: d.documents.map((x) => (x.id === id ? next : x)) };
   }), [update]);
 
@@ -935,6 +949,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [update, allow]);
 
   const deleteExpense = useCallback((id: string) => update((d) => ({ ...d, expenses: d.expenses.filter((e) => e.id !== id) })), [update]);
+
+  const saveRecord = useCallback(<T extends RecordItem>(type: RecordType, item: T): T => {
+    const saved = (item.id ? item : { ...item, id: uid() }) as T;
+    const key = RECORD_LISTS[type];
+    update((d) => {
+      const list = d[key] as RecordItem[];
+      return { ...d, [key]: list.some((x) => x.id === saved.id) ? list.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...list] };
+    });
+    return saved;
+  }, [update]);
+
+  const deleteRecord = useCallback((type: RecordType, id: string) => update((d) => {
+    const key = RECORD_LISTS[type];
+    return { ...d, [key]: (d[key] as RecordItem[]).filter((x) => x.id !== id) };
+  }), [update]);
   const saveDesign = useCallback((design: InvoiceDesign) => update((d) => ({ ...d, design })), [update]);
   const saveSettings = useCallback((settings: Settings) => update((d) => ({ ...d, settings })), [update]);
 
@@ -967,10 +996,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<Store>(() => ({
     data, ready, auth, authenticated, sync, dismissSyncNotice, companies, canAddCompany: mayAddCompany, can, requireFeature, design, activeCompanyId, role, creatingCompany, switchCompany, startNewCompany, cancelNewCompany,
     upgradeNotice, dismissUpgrade, saveCompany, saveCustomer, deleteCustomer, saveMaterial, deleteMaterial, bookStock, createDoc, saveDoc, deleteDoc,
-    setDocStatus, convertDoc, duplicateDoc, runRecurring, saveExpense, deleteExpense, saveDesign, saveSettings, saveLocation, deleteLocation, markSent, replaceAll, loadDemo, reset,
+    setDocStatus, convertDoc, duplicateDoc, runRecurring, saveExpense, deleteExpense, saveRecord, deleteRecord, recordsReady, saveDesign, saveSettings, saveLocation, deleteLocation, markSent, replaceAll, loadDemo, reset,
   }), [data, ready, auth, authenticated, sync, dismissSyncNotice, companies, mayAddCompany, can, requireFeature, design, activeCompanyId, role, creatingCompany, switchCompany, startNewCompany, cancelNewCompany,
     upgradeNotice, dismissUpgrade, saveCompany, saveCustomer, deleteCustomer, saveMaterial, deleteMaterial, bookStock, createDoc, saveDoc, deleteDoc,
-    setDocStatus, convertDoc, duplicateDoc, runRecurring, saveExpense, deleteExpense, saveDesign, saveSettings, saveLocation, deleteLocation, markSent, replaceAll, loadDemo, reset]);
+    setDocStatus, convertDoc, duplicateDoc, runRecurring, saveExpense, deleteExpense, saveRecord, deleteRecord, recordsReady, saveDesign, saveSettings, saveLocation, deleteLocation, markSent, replaceAll, loadDemo, reset]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

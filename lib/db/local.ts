@@ -24,6 +24,11 @@ export function migrate(raw: unknown): Data {
     documents: (d.documents || []).map((x) => ({ ...x, sentAt: x.sentAt || '', sentTo: x.sentTo || '' })),
     expenses: (d.expenses || []).map((e) => ({ ...e, kind: e.kind || 'expense' })),
     locations: d.locations || [],
+    projects: d.projects || [],
+    timeEntries: d.timeEntries || [],
+    trips: d.trips || [],
+    assets: d.assets || [],
+    cash: d.cash || [],
     design: { ...defaultDesign(), ...(d.design || {}) },
     settings: {
       accounting: normalizeAccounting(d.settings?.accounting, !!d.company?.smallBusiness),

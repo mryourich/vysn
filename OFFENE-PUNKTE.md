@@ -68,3 +68,13 @@ Liste der Aufgaben, die noch erledigt werden müssen, bevor bzw. nachdem VYSNER 
 - **Bankabgleich:** CSV (George, ELBA, Bank Austria, BAWAG …) oder CAMT.053. Einmal mit echten Exporten der Hausbanken testen – die Spaltennamen sind je Bank verschieden.
 - **Beleg-Foto mit KI:** gehört zur KI-Zusatzbuchung und zählt als eine Aufgabe. Ohne KI-Buchung wird das Foto nur aufbewahrt. Aufbewahrungspflicht in Österreich: 7 Jahre – gespeicherte Belege werden beim Löschen einer Ausgabe nicht mitgelöscht.
 - **Rücklage für Steuern/SVS:** grobe Schätzung (ESt-Tarif 2026, Gewinnfreibetrag, SVS ohne Mindestbeitragsgrundlage, KöSt 23 %) – im Text als Schätzung gekennzeichnet; Werte jährlich aktualisieren.
+
+## Betrieb (Etappe 3): Zeiterfassung, Kassabuch, Fahrtenbuch, Anlagen – SQL ausführen
+- **Status:** offen – **SQL-Datei vor dem Einsatz ausführen** (nach der Datei aus Etappe 2)
+- In Supabase → SQL Editor den Inhalt von `supabase/migrations/20270102090000_records.sql` ausführen. Sie legt die Tabelle `records` an (Projekte, Zeiten, Fahrten, Anlagen, Kassabewegungen – nur die eigene Firma hat Zugriff, Echtzeit-Abgleich), sperrt Kassabuch-Einträge vergangener Tage gegen Ändern/Löschen (nur Storno) und ergänzt die Bezahlart „bar“ bei Ausgaben (`expenses.payment`) und Zahlungen (`documents.paid_method`).
+- Ohne die SQL-Datei zeigen die vier neuen Seiten einen Hinweis und speichern nichts; alles andere läuft wie bisher. Die Auswahl „Bar“ erscheint erst danach.
+- `supabase/setup.sql` (komplette Neueinrichtung) enthält jetzt auch Etappe 2 und 3.
+- **Kilometergeld:** Sätze laut WKO (Stand 1.1.2026): PKW 0,50 €/km, Mitfahrer + 0,15 €, Motorrad/Fahrrad 0,25 €/km, max. 30.000 km (Fahrrad 3.000 km). Bei Änderungen `lib/mileage.ts` ergänzen.
+- **AfA:** linear, Halbjahresregel, GWG bis 1.000 €, PKW mind. 8 Jahre und Deckel 40.000 €. Degressive AfA, Investitionsfreibetrag und Gebäude-Sonderregeln macht weiterhin die Steuerberatung. Die AfA fließt in GuV/E-A-Rechnung und Rücklage; im BMD/RZL-Export ist sie noch **nicht** als Buchung enthalten.
+- **Kassabuch:** ersetzt keine Registrierkasse (RKSV). Bar bezahlte Rechnungen zählen jetzt zu den Barumsätzen beim Registrierkassen-Hinweis.
+- **Neue Seiten sind in allen Tarifen frei** – bei Bedarf in `lib/plans.ts` (FEATURE_PATHS) an einen Tarif binden.

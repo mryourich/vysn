@@ -20,7 +20,7 @@ import { currencySymbol } from '../../lib/calc';
 import { formatRate, taxProfile } from '../../lib/tax';
 import { fillMail, mailStatus } from '../../lib/mail';
 import { SendDialog, useSendDocument } from './send-dialog';
-import { Badge, Field, Modal, NumberInput, VatSelect } from './ui';
+import { Badge, Field, Modal, NumberInput, Segmented, VatSelect } from './ui';
 import { TAX_CASES, isTaxFreeCase, suggestTaxCase, taxCaseOf } from '../../lib/taxcases';
 import { RECURRENCE_LABEL, newRecurrence } from '../../lib/recurring';
 import { DunningCard } from './dunning-card';
@@ -67,6 +67,7 @@ function Editor({ doc }: { doc: SalesDoc }) {
   const [showAddress, setShowAddress] = useState(false);
   const [busy, setBusy] = useState(false);
   const [payDate, setPayDate] = useState<string | null>(null);
+  const [payMethod, setPayMethod] = useState<'bank' | 'cash'>('bank');
   const [sendOpen, setSendOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [flash, setFlash] = useState('');
@@ -430,9 +431,10 @@ function Editor({ doc }: { doc: SalesDoc }) {
       {sendOpen ? <SendDialog doc={doc} onClose={() => setSendOpen(false)} onSent={(to) => setFlash(`${cfg.one} wurde an ${to} gesendet.`)} /> : null}
       {payDate !== null ? (
         <Modal title="Zahlungseingang erfassen" onClose={() => setPayDate(null)}
-          footer={<><button className="btn btn-quiet" onClick={() => setPayDate(null)}>Abbrechen</button><button className="btn btn-primary" onClick={() => { setDocStatus(doc.id, 'paid', payDate || today()); setPayDate(null); }}>Als bezahlt markieren</button></>}>
+          footer={<><button className="btn btn-quiet" onClick={() => setPayDate(null)}>Abbrechen</button><button className="btn btn-primary" onClick={() => { setDocStatus(doc.id, 'paid', payDate || today(), store.recordsReady ? payMethod : undefined); setPayDate(null); }}>Als bezahlt markieren</button></>}>
           <p className="muted">Rechnung {doc.number} über <strong>{money(totals.gross)}</strong> an {doc.recipient.name}.</p>
           <Field label="Zahlungsdatum"><input type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} /></Field>
+          {store.recordsReady ? <Field label="Bezahlt"><Segmented value={payMethod} options={[['bank', 'Überweisung / Karte'], ['cash', 'Bar (Kassabuch)']]} onChange={setPayMethod} /></Field> : null}
         </Modal>
       ) : null}
     </div>

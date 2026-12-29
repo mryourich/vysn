@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { Download, FileSpreadsheet } from 'lucide-react';
 import { MONTHS_LONG, money, monthlySeries, periodFor, profitLoss } from '../../../lib/calc';
 import type { Basis } from '../../../lib/calc';
@@ -108,9 +109,15 @@ export default function ProfitLossPage() {
             {pl.operating.map((r) => <Line key={r.category} label={r.category} value={r.amount} indent minus />)}
             <Line label="Betriebliche Aufwendungen" value={pl.operatingTotal} minus />
             <Line label={pl.result >= 0 ? 'Gewinn vor Steuern' : 'Verlust vor Steuern'} value={pl.result} strong />
-            {pl.investments ? <Line label="Investitionen (Anlagen) – Abschreibung durch die Steuerberatung" value={pl.investments} /> : null}
+            {pl.investments ? <Line label="Investitionen im Zeitraum (wirken über die Abschreibung)" value={pl.investments} /> : null}
           </div>
-          <p className="muted small pad-s">Vereinfachte Auswertung für die Unternehmenssteuerung. {view.ea ? 'Abschreibungen, Privatanteile und Freibeträge ergänzt Ihre Steuerberatung.' : 'Ersetzt nicht den Jahresabschluss durch Ihre Steuerberatung.'}</p>
+          {pl.investmentsOpen ? (
+            <div className="notice notice-warn mt">
+              <span>{money(pl.investmentsOpen)} an Investitionen sind noch nicht im Anlagenverzeichnis – ohne Erfassung fehlt die Abschreibung im Ergebnis.</span>
+              <Link href="/app/anlagen" className="btn btn-small">Jetzt erfassen</Link>
+            </div>
+          ) : null}
+          <p className="muted small pad-s">Vereinfachte Auswertung für die Unternehmenssteuerung. {view.ea ? 'Abschreibungen kommen aus dem Anlagenverzeichnis; Privatanteile und Freibeträge ergänzt Ihre Steuerberatung.' : 'Ersetzt nicht den Jahresabschluss durch Ihre Steuerberatung.'}</p>
         </section>
 
         <section className="card">

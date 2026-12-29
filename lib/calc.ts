@@ -1,5 +1,6 @@
 import type { Data, Expense, LineItem, SalesDoc } from './types';
 import { DOC_KINDS } from './docs';
+import { depreciationInPeriod, uncapturedInvestments } from './assets';
 
 const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 });
 
@@ -148,6 +149,7 @@ export function revenueDate(doc: SalesDoc, basis: Basis) {
 const COST_OF_SALES = ['Material & Waren', 'Fremdleistungen'];
 /** Anschaffungen über der GWG-Grenze sind kein sofortiger Aufwand (Abschreibung über die Nutzungsdauer). */
 export const INVESTMENT_CATEGORY = 'Anlagen & Investitionen';
+export const DEPRECIATION_CATEGORY = 'Abschreibungen (AfA)';
 /** Einnahme-Kategorien, die als Umsatzerlöse zählen; alle anderen sind sonstige Erträge. */
 export const REVENUE_INCOME = ['Umsatz ohne Rechnung', 'Barverkauf'];
 
@@ -164,8 +166,12 @@ export type ProfitLoss = {
   operating: { category: string; amount: number }[];
   operatingTotal: number;
   result: number;
-  /** Anlagen/Investitionen im Zeitraum – nicht im Ergebnis, die Abschreibung ermittelt die Steuerberatung */
+  /** Anlagen/Investitionen im Zeitraum – nicht im Ergebnis, sie wirken über die Abschreibung */
   investments: number;
+  /** davon noch nicht im Anlagenverzeichnis erfasst (ohne AfA) */
+  investmentsOpen: number;
+  /** Abschreibungen (AfA, GWG, Restbuchwerte) aus dem Anlagenverzeichnis – in „operating“ enthalten */
+  depreciation: number;
   inputVat: number;
   vatPayable: number;
   margin: number;
@@ -204,6 +210,13 @@ export function profitLoss(data: Data, period: Period, basis: Basis): ProfitLoss
     if (e.category === INVESTMENT_CATEGORY) { investments += amount; continue; }
     byCategory.set(e.category, (byCategory.get(e.category) || 0) + amount);
   }
+  const depreciation = depreciationInPeriod(data, period.from, period.to);
+  if (depreciation) byCategory.set(DEPRECIATION_CATEGORY, (byCategory.get(DEPRECIATION_CATEGORY) || 0) + depreciation);
+  const open = new Set(uncapturedInvestments(data, INVESTMENT_CATEGORY).map((e) => e.id));
+  let investmentsOpen = 0;
+  for (const e of data.expenses) {
+    if (open.has(e.id) && e.date >= period.from && e.date <= period.to) investmentsOpen += small ? expenseGross(e) : e.net;
+  }
   const rows = [...byCategory.entries()].map(([category, amount]) => ({ category, amount: round2(amount) }));
   const costOfSales = rows.filter((r) => COST_OF_SALES.includes(r.category)).sort((a, b) => b.amount - a.amount);
   const operating = rows.filter((r) => !COST_OF_SALES.includes(r.category)).sort((a, b) => b.amount - a.amount);
@@ -227,6 +240,8 @@ export function profitLoss(data: Data, period: Period, basis: Basis): ProfitLoss
     operatingTotal,
     result,
     investments: round2(investments),
+    investmentsOpen: round2(investmentsOpen),
+    depreciation,
     inputVat: round2(inputVat),
     vatPayable: round2(outputVat - inputVat),
     margin: revenue ? result / revenue : 0,
@@ -248,6 +263,13 @@ export function monthlySeries(data: Data, year: number, basis: Basis) {
     if (e.kind !== 'income' && e.category === INVESTMENT_CATEGORY) continue;
     if (e.kind === 'income') rows[Number(e.date.slice(5, 7)) - 1].revenue += amount;
     else rows[Number(e.date.slice(5, 7)) - 1].expenses += amount;
+  }
+  if (data.assets?.length) {
+    rows.forEach((r, i) => {
+      const m = String(i + 1).padStart(2, '0');
+      const last = new Date(Date.UTC(year, i + 1, 0)).getUTCDate();
+      r.expenses += depreciationInPeriod(data, `${year}-${m}-01`, `${year}-${m}-${last}`);
+    });
   }
   return rows.map((r) => ({ ...r, revenue: round2(r.revenue), expenses: round2(r.expenses), result: round2(r.revenue - r.expenses) }));
 }

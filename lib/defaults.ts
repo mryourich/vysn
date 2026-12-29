@@ -79,6 +79,11 @@ export const emptyData = (): Data => ({
   documents: [],
   expenses: [],
   locations: [],
+  projects: [],
+  timeEntries: [],
+  trips: [],
+  assets: [],
+  cash: [],
   design: defaultDesign(),
   settings: defaultSettings(),
   counters: { offer: {}, confirmation: {}, delivery: {}, invoice: {}, order: {}, customer: 0, material: 0 },
@@ -308,8 +313,47 @@ export function demoData(): Data {
   // einige Einnahmen ohne Rechnung
   for (const back of [1, 4, 7]) {
     const date = toISO(new Date(year, now.getMonth() - back, 22));
-    expenses.push({ id: uid(), kind: 'income', date, supplier: 'Barverkauf Werkstatt', description: 'Restmaterial an Privatkunden', category: 'Barverkauf', net: 180 + back * 25, vat: 20, receiptNo: `KB-${100 + back}` });
+    expenses.push({ id: uid(), kind: 'income', date, supplier: 'Barverkauf Werkstatt', description: 'Restmaterial an Privatkunden', category: 'Barverkauf', net: 180 + back * 25, vat: 20, receiptNo: `KB-${100 + back}`, payment: 'cash' });
   }
+  const iso = (monthsBack: number, day: number) => toISO(new Date(year, now.getMonth() - monthsBack, day));
+  const ago = (days: number) => toISO(new Date(year, now.getMonth(), now.getDate() - days));
+  expenses.push({ id: uid(), kind: 'expense', date: iso(2, 9), supplier: 'Bauhaus Linz', description: 'Schrauben & Kleinteile', category: 'Material & Waren', net: 42.5, vat: 20, receiptNo: 'BH-2210', payment: 'cash' });
+
+  // Anlagen: eine erfasste Investition, eine noch offene und ein Altbestand ohne Beleg
+  const drill = { id: uid(), kind: 'expense' as const, date: iso(8, 10), supplier: 'Hilti Austria', description: 'Akku-Bohrhammer-Set', category: 'Anlagen & Investitionen', net: 1650, vat: 20, receiptNo: 'HI-88231' };
+  expenses.push(drill, { id: uid(), kind: 'expense', date: iso(1, 14), supplier: 'MediaMarkt', description: 'Laptop Büro', category: 'Anlagen & Investitionen', net: 1290, vat: 20, receiptNo: 'MM-5521' });
+  const created = new Date().toISOString();
+  data.assets = [
+    { id: uid(), name: 'Akku-Bohrhammer-Set', group: 'machine', acquired: drill.date, cost: 1650, life: 5, disposed: '', expenseId: drill.id, note: '', createdAt: created },
+    { id: uid(), name: 'Hebebühne Werkstatt', group: 'machine', acquired: `${year - 3}-03-15`, cost: 9800, life: 8, disposed: '', expenseId: '', note: 'Altbestand', createdAt: created },
+  ];
+
+  // Zeiterfassung: zwei Projekte mit Stunden der letzten Wochen
+  const kitchen = { id: uid(), name: 'Küche Schneider', customerId: data.customers[2].id, rate: 68, active: true, note: '', createdAt: created };
+  const cafe = { id: uid(), name: 'Umbau Café Morgenrot', customerId: data.customers[3].id, rate: 72, active: true, note: '', createdAt: created };
+  data.projects = [kitchen, cafe];
+  const times: [number, typeof kitchen, number, string, string][] = [
+    [1, kitchen, 240, 'Montage Unterschränke', 'Jonas'], [1, kitchen, 210, 'Montage Unterschränke', 'Lukas'], [2, kitchen, 90, 'Aufmaß Arbeitsplatte', 'Jonas'],
+    [4, cafe, 300, 'Theke zuschneiden', 'Lukas'], [5, cafe, 180, 'Wandverkleidung', 'Jonas'], [8, cafe, 120, 'Abstimmung mit Architekt', 'Jonas'],
+  ];
+  data.timeEntries = times.map(([back, p, minutes, description, person]) => ({
+    id: uid(), date: ago(back), projectId: p.id, person, minutes, description, billable: true, invoiceId: '', createdAt: created,
+  }));
+
+  // Fahrtenbuch
+  const trips: [number, string, number, string, number][] = [
+    [1, 'Leonding, Familie Schneider', 14, 'Montage Küche', 1], [2, 'Leonding, Familie Schneider', 14, 'Aufmaß', 0],
+    [4, 'Linz, Café Morgenrot', 9, 'Theke liefern', 1], [12, 'Wels, Holzhandel Peer', 64, 'Material abholen', 0],
+  ];
+  data.trips = trips.map(([back, to, km, purpose, passengers]) => ({
+    id: uid(), date: ago(back), from: 'Linz, Industriezeile 12', to: `${to} und zurück`, purpose, km: km * 2, vehicle: 'car', passengers, customerId: '', expenseId: '', createdAt: created,
+  }));
+
+  // Kassabuch: Anfangsbestand und Bankeinzahlung
+  data.cash = [
+    { id: uid(), date: iso(9, 1), kind: 'opening', amount: 300, text: 'Anfangsbestand', stornoOf: '', createdAt: created },
+    { id: uid(), date: iso(3, 25), kind: 'toBank', amount: -400, text: 'Einzahlung Sparkasse', stornoOf: '', createdAt: created },
+  ];
   expenses.sort((a, b) => a.date.localeCompare(b.date));
   data.expenses = expenses.reverse();
   data.settings.accounting = { ...suggestAccounting(defaultAccounting(), 'gmbh', false), industry: 'handwerk' };

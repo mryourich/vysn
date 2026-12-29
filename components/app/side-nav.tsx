@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import {
   ArrowDownLeft, ArrowUpRight, BarChart3, BookOpen, Boxes, ChevronDown, ClipboardCheck, FileSpreadsheet, FileText, FolderOpen,
-  LayoutDashboard, Lock, Percent, PieChart, Puzzle, ReceiptText, ShoppingCart, Truck, Users, Landmark } from 'lucide-react';
+  LayoutDashboard, Lock, Percent, PieChart, Puzzle, ReceiptText, ShoppingCart, Truck, Users, Landmark, Clock, Coins, Car, Package } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { accountingView } from '../../lib/accounting';
 import type { AccountingView } from '../../lib/accounting';
@@ -31,11 +31,15 @@ export function navFor(view: AccountingView, inventory: boolean): NavEntry[] {
     { href: '/app/bestellungen', label: 'Bestellungen', icon: ShoppingCart },
   ] },
   { href: '/app/kunden', label: 'Kunden', icon: Users },
+  { href: '/app/zeiten', label: 'Zeiterfassung', icon: Clock },
   { href: '/app/material', label: inventory ? 'Material & Lager' : 'Artikel & Leistungen', icon: Boxes },
   { group: 'books', label: 'Buchführung', icon: BookOpen, items: [
     { href: '/app/ausgaben?art=einnahmen', label: 'Einnahmen', icon: ArrowDownLeft },
     { href: '/app/ausgaben?art=ausgaben', label: 'Ausgaben', icon: ArrowUpRight },
     { href: '/app/bank', label: 'Bankabgleich', icon: Landmark },
+    { href: '/app/kassabuch', label: 'Kassabuch', icon: Coins },
+    { href: '/app/fahrten', label: 'Fahrtenbuch', icon: Car },
+    { href: '/app/anlagen', label: 'Anlagen & AfA', icon: Package },
   ] },
   { group: 'reports', label: 'Berichte & Steuer', icon: PieChart, items: [
     { href: '/app/guv', label: view.resultTitle, icon: BarChart3 },

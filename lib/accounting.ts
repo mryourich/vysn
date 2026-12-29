@@ -446,12 +446,16 @@ export function smallBusinessStatus(data: Data, year: number) {
 export const RKSV_TOTAL_LIMIT = 15_000;
 export const RKSV_CASH_LIMIT = 7_500;
 
-/** Barumsätze (Einnahmen „Barverkauf“) gegenüber den Grenzen der Registrierkassenpflicht */
+/** Barumsätze (Einnahmen „Barverkauf“, bar bezahlte Einnahmen und Rechnungen) gegenüber den Grenzen der Registrierkassenpflicht */
 export function cashRegisterStatus(data: Data, year: number) {
   const small = !!data.company?.smallBusiness;
+  const y = String(year);
   let cash = 0;
   for (const e of data.expenses) {
-    if (e.kind === 'income' && e.category === 'Barverkauf' && e.date.startsWith(String(year))) cash += small ? expenseGross(e) : e.net;
+    if (e.kind === 'income' && (e.category === 'Barverkauf' || e.payment === 'cash') && e.date.startsWith(y)) cash += small ? expenseGross(e) : e.net;
+  }
+  for (const d of data.documents) {
+    if (d.kind === 'invoice' && d.status === 'paid' && d.paidMethod === 'cash' && d.paidDate.startsWith(y)) cash += docTotals(d.items, small).net;
   }
   const total = profitLoss(data, periodFor(year, 'year'), 'accrual').revenue;
   const required = total > RKSV_TOTAL_LIMIT && cash > RKSV_CASH_LIMIT;
