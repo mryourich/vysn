@@ -4,12 +4,12 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowDown, ArrowLeft, Check, ArrowUp, Ban, CloudOff, PackageCheck, Undo2, Mail, MailCheck, Boxes, CheckCircle2, Copy, Download, Eye, FileOutput, Lock, Pencil, Plus, Repeat, Search, Send, Trash2, UserPlus, XCircle,
+  ArrowDown, ArrowLeft, Check, ArrowUp, Ban, Info, CloudOff, PackageCheck, Undo2, Mail, MailCheck, Boxes, CheckCircle2, Copy, Download, Eye, FileOutput, Lock, Pencil, Plus, Repeat, Search, Send, Trash2, UserPlus, XCircle,
 } from 'lucide-react';
 import { displayStatus, docTotals, formatDate, lineNet, money, monthlyTotals, positionLabels, qty, today } from '../../lib/calc';
 import { UNITS, emptyItem } from '../../lib/defaults';
 import { useStore } from '../../lib/store';
-import type { LineItem, Material, SalesDoc } from '../../lib/types';
+import type { TaxCase, LineItem, Material, SalesDoc } from '../../lib/types';
 import { DocumentTemplate } from '../pdf/document-template';
 import { downloadPdf } from '../pdf/export';
 import { isProvisional } from '../../lib/db/ops';
@@ -21,6 +21,9 @@ import { formatRate, taxProfile } from '../../lib/tax';
 import { fillMail, mailStatus } from '../../lib/mail';
 import { SendDialog, useSendDocument } from './send-dialog';
 import { Badge, Field, Modal, NumberInput, VatSelect } from './ui';
+import { TAX_CASES, isTaxFreeCase, suggestTaxCase, taxCaseOf } from '../../lib/taxcases';
+import { RECURRENCE_LABEL, newRecurrence } from '../../lib/recurring';
+import { DunningCard } from './dunning-card';
 
 export function DocEditor() {
   const params = useSearchParams();
@@ -56,6 +59,7 @@ function Editor({ doc }: { doc: SalesDoc }) {
   const status = displayStatus(doc);
   const customer = data.customers.find((c) => c.id === doc.customerId);
   const tax = taxProfile(company);
+  const suggested = suggestTaxCase(customer || (doc.recipient.name ? doc.recipient : null), company);
 
   const [view, setView] = useState<'edit' | 'preview'>('edit');
   const [picker, setPicker] = useState(false);
@@ -69,8 +73,18 @@ function Editor({ doc }: { doc: SalesDoc }) {
 
   const update = (patch: Partial<SalesDoc>) => {
     if (locked) return;
-    saveDoc({ ...doc, ...patch });
+    const next = { ...doc, ...patch };
+    // Steuerfreie Steuerfälle (Reverse Charge, EU, Drittland): alle Positionen ohne Umsatzsteuer
+    if (isTaxFreeCase(next.recipient.taxCase) && next.items.some((i) => i.vat)) next.items = next.items.map((i) => ({ ...i, vat: 0 }));
+    saveDoc(next);
   };
+  const taxCase = taxCaseOf(doc.recipient.taxCase);
+  const showTaxCase = cfg.prices && !isOrder && !company.smallBusiness;
+  const setTaxCase = (id: TaxCase) => update({
+    recipient: { ...doc.recipient, taxCase: id === 'domestic' ? undefined : id },
+    // Zurück ins Inland: Positionen ohne Steuer bekommen wieder den Standardsatz
+    items: id === 'domestic' && isTaxFreeCase(doc.recipient.taxCase) ? doc.items.map((i) => ({ ...i, vat: i.vat || company.defaultVat })) : doc.items,
+  });
   const updateItem = (itemId: string, patch: Partial<LineItem>) => update({ items: doc.items.map((i) => (i.id === itemId ? { ...i, ...patch } : i)) });
   // Positionen als Blöcke: Hauptposition samt ihrer Alternativen (1, 1.1, 1.2 …)
   const blocks = () => {
@@ -108,8 +122,8 @@ function Editor({ doc }: { doc: SalesDoc }) {
     update({
       customerId,
       recipient: c
-        ? { name: c.name, contactPerson: c.contactPerson, street: c.street, zip: c.zip, city: c.city, country: c.country, vatId: c.vatId }
-        : { name: '', contactPerson: '', street: '', zip: '', city: '', country: company.country || 'Deutschland', vatId: '' },
+        ? { name: c.name, contactPerson: c.contactPerson, street: c.street, zip: c.zip, city: c.city, country: c.country, vatId: c.vatId, taxCase: doc.recipient.taxCase }
+        : { name: '', contactPerson: '', street: '', zip: '', city: '', country: company.country || 'Österreich', vatId: '', taxCase: doc.recipient.taxCase },
     });
   };
 
@@ -126,7 +140,9 @@ function Editor({ doc }: { doc: SalesDoc }) {
   };
 
   const provisional = isProvisional(doc.number);
-  const canSend = doc.items.length > 0 && doc.recipient.name.trim() && !provisional;
+  // EU-Steuerfälle und Reverse Charge brauchen die UID des Kunden auf der Rechnung
+  const missingVatId = taxCase.needsVatId && !doc.recipient.vatId.trim();
+  const canSend = doc.items.length > 0 && doc.recipient.name.trim() && !provisional && !missingVatId;
   const sendDocument = useSendDocument();
 
   /** Mit „automatisch versenden“ geht die Rechnung ohne Dialog direkt an die Kunden-E-Mail. */
@@ -161,7 +177,7 @@ function Editor({ doc }: { doc: SalesDoc }) {
   const actions = (
     <>
       {doc.status === 'draft' ? (
-        <button className="btn btn-primary" disabled={!canSend || sending} title={canSend ? '' : 'Empfänger und mindestens eine Position erforderlich'} onClick={() => setFinalizeOpen(true)}>
+        <button className="btn btn-primary" disabled={!canSend || sending} title={canSend ? '' : missingVatId ? 'UID des Kunden fehlt (Pflicht bei diesem Steuerfall)' : 'Empfänger und mindestens eine Position erforderlich'} onClick={() => setFinalizeOpen(true)}>
           {isInvoice ? <Lock size={16} /> : <Send size={16} />} {isInvoice ? 'Festschreiben' : `Als ${cfg.status.sent!.label.toLowerCase()} markieren`}
         </button>
       ) : null}
@@ -241,11 +257,28 @@ function Editor({ doc }: { doc: SalesDoc }) {
             )}
             {showAddress ? (
               <div className="form-grid mt">
-                {([['name', 'Name / Firma', 2], ['contactPerson', 'Ansprechpartner', 1], ['street', 'Straße', 3], ['zip', 'PLZ', 1], ['city', 'Ort', 1], ['country', 'Land', 1]] as const).map(([k, label, span]) => (
+                {([['name', 'Name / Firma', 2], ['contactPerson', 'Ansprechpartner', 1], ['street', 'Straße', 3], ['zip', 'PLZ', 1], ['city', 'Ort', 1], ['country', 'Land', 1], ['vatId', 'UID-Nr. des Kunden', 2]] as const).map(([k, label, span]) => (
                   <Field key={k} label={label} span={span}><input value={doc.recipient[k]} onChange={(e) => update({ recipient: { ...doc.recipient, [k]: e.target.value } })} /></Field>
                 ))}
               </div>
             ) : null}
+            {showTaxCase ? (
+              <div className="form-grid mt">
+                <Field label="Steuerfall" span={2} hint={taxCase.note || 'Normale Rechnung mit österreichischer Umsatzsteuer'}>
+                  <select value={taxCase.id} onChange={(e) => setTaxCase(e.target.value as TaxCase)}>
+                    {TAX_CASES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                  </select>
+                </Field>
+                {taxCase.needsVatId && !showAddress ? (
+                  <Field label="UID-Nr. des Kunden *"><input value={doc.recipient.vatId} onChange={(e) => update({ recipient: { ...doc.recipient, vatId: e.target.value.toUpperCase().replace(/\s/g, '') } })} placeholder="z. B. DE123456789" /></Field>
+                ) : null}
+              </div>
+            ) : null}
+            {showTaxCase && suggested && suggested !== taxCase.id && !doc.recipient.taxCase ? (
+              <div className="notice mt"><Info size={16} /><span>Der Kunde sitzt {suggested === 'rcEu' ? 'in einem anderen EU-Land und hat eine UID' : 'außerhalb der EU'}. Passt „{taxCaseOf(suggested).label}“?</span>
+                <button type="button" className="btn btn-small" onClick={() => setTaxCase(suggested)}>Übernehmen</button></div>
+            ) : null}
+            {missingVatId ? <p className="field-error mt">Für „{taxCase.short}“ muss die UID-Nummer des Kunden auf der Rechnung stehen.</p> : null}
           </fieldset>
 
           <fieldset disabled={locked} className="card">
@@ -256,6 +289,9 @@ function Editor({ doc }: { doc: SalesDoc }) {
               {isInvoice ? <Field label="Leistungsdatum / -zeitraum"><input value={doc.serviceDate} onChange={(e) => update({ serviceDate: e.target.value })} placeholder="z. B. 01.–15.09.2026" /></Field> : null}
             </div>
           </fieldset>
+
+          {isInvoice ? <DunningCard doc={doc} /> : null}
+          {isInvoice && doc.status !== 'cancelled' ? <RecurrenceCard doc={doc} onSave={(recurrence) => saveDoc({ ...doc, recurrence })} /> : null}
 
           <fieldset disabled={locked} className="card">
             <div className="card-head">
@@ -455,5 +491,31 @@ function FinalizeDialog({ title, note, email, mailLock, preselect, busy, onClose
       </label>
       {send ? <Field label="An"><input type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="kunde@beispiel.de" autoFocus={!to} /></Field> : null}
     </Modal>
+  );
+}
+
+/** Serienrechnung: diese Rechnung als Vorlage regelmäßig neu erstellen (auch bei festgeschriebenen Rechnungen änderbar) */
+function RecurrenceCard({ doc, onSave }: { doc: SalesDoc; onSave: (r: SalesDoc['recurrence']) => void }) {
+  const r = doc.recurrence;
+  const { data } = useStore();
+  const fromSeries = doc.sourceId ? data.documents.find((d) => d.id === doc.sourceId && d.recurrence) : undefined;
+  return (
+    <section className="card">
+      <div className="card-head"><div><h2>Serienrechnung</h2><p>{r?.active ? `Wird ${RECURRENCE_LABEL[r.interval]} neu erstellt – nächste am ${formatDate(r.next)}` : 'Für Wartung, Miete, Betreuung oder Abos: automatisch jeden Monat, jedes Quartal oder Jahr als Entwurf'}</p></div></div>
+      {fromSeries ? <p className="muted small mb">Erstellt aus der Serie von <Link className="link" href={docEditPath(fromSeries)}>{fromSeries.number}</Link>.</p> : null}
+      <label className="check"><input type="checkbox" checked={!!r?.active} onChange={(e) => onSave(e.target.checked ? (r ? { ...r, active: true } : newRecurrence(doc.date)) : r ? { ...r, active: false } : null)} /><span>Regelmäßig neu erstellen</span></label>
+      {r?.active ? (
+        <div className="form-grid mt">
+          <Field label="Rhythmus">
+            <select value={r.interval} onChange={(e) => onSave({ ...r, interval: e.target.value as typeof r.interval })}>
+              {Object.entries(RECURRENCE_LABEL).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+            </select>
+          </Field>
+          <Field label="Nächste Rechnung am"><input type="date" value={r.next} onChange={(e) => e.target.value && onSave({ ...r, next: e.target.value })} /></Field>
+          <Field label="Letzte Rechnung bis (optional)"><input type="date" value={r.until || ''} onChange={(e) => onSave({ ...r, until: e.target.value || undefined })} /></Field>
+        </div>
+      ) : null}
+      {r?.active ? <p className="muted small mt">Die neue Rechnung entsteht als Entwurf mit eigener Nummer, Leistungszeitraum und Zahlungsziel – Sie prüfen und versenden sie wie gewohnt.</p> : null}
+    </section>
   );
 }

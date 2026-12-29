@@ -21,6 +21,8 @@ import type { Role } from './team';
 import type { Company, CompanySummary, Customer, Data, DocKind, Expense, InvoiceDesign, Material, SalesDoc, Settings, StorageLocation, UsageKind } from './types';
 import { DOC_KIND_LIST } from './types';
 import { docPrefix } from './docs';
+import { advance, alreadyCreated, dueDateFor, dueTemplates, servicePeriod } from './recurring';
+import type { Recurrence } from './types';
 
 /**
  * idle    – alles gespeichert
@@ -98,6 +100,8 @@ type Store = {
   setDocStatus: (id: string, status: SalesDoc['status'], paidDate?: string) => void;
   convertDoc: (sourceId: string, kind: DocKind) => Promise<SalesDoc | null>;
   duplicateDoc: (id: string) => Promise<SalesDoc | null>;
+  /** Fällige Serienrechnungen als Entwürfe anlegen – gibt die neuen Rechnungen zurück */
+  runRecurring: () => Promise<SalesDoc[]>;
   /** Speichert eine Buchung; `false`, wenn eine neue Buchung das Monatslimit überschreiten würde. */
   saveExpense: (expense: Expense) => boolean;
   deleteExpense: (id: string) => void;
@@ -875,6 +879,50 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return full;
   }, [createDoc, update]);
 
+  const recurringBusy = useRef(false);
+  const runRecurring = useCallback(async () => {
+    if (recurringBusy.current) return [];
+    recurringBusy.current = true;
+    const created: SalesDoc[] = [];
+    try {
+      const now = today();
+      const snapshot = dataRef.current;
+      // Erst alle fälligen Termine bestimmen (höchstens 24, z. B. nach längerer Pause), dann die Vorlagen weiterschalten –
+      // so erzeugt ein zweiter Aufruf (oder ein zweites Gerät) keine doppelten Rechnungen.
+      const jobs: { template: SalesDoc; date: string; interval: Recurrence['interval'] }[] = [];
+      const nextFor = new Map<string, Recurrence>();
+      for (const t of dueTemplates(snapshot, now)) {
+        let r: Recurrence = { ...t.recurrence! };
+        while (r.active && r.next <= now && (!r.until || r.next <= r.until) && jobs.length < 24) {
+          if (!alreadyCreated(snapshot, t, r.next)) jobs.push({ template: t, date: r.next, interval: r.interval });
+          r = { ...r, next: advance(r.next, r.interval) };
+          if (r.until && r.next > r.until) r = { ...r, active: false };
+        }
+        nextFor.set(t.id, r);
+      }
+      if (!nextFor.size) return [];
+      update((d) => ({ ...d, documents: d.documents.map((x) => (nextFor.has(x.id) ? { ...x, recurrence: nextFor.get(x.id) } : x)) }));
+      for (const job of jobs) {
+        const copy = await duplicateDoc(job.template.id);
+        if (!copy) {
+          // z. B. Monatslimit erreicht: Vorlage auf den ausgelassenen Termin zurücksetzen
+          update((d) => ({ ...d, documents: d.documents.map((x) => (x.id === job.template.id && x.recurrence ? { ...x, recurrence: { ...x.recurrence, next: job.date, active: true } } : x)) }));
+          break;
+        }
+        const full: SalesDoc = {
+          ...copy, date: job.date, sourceId: job.template.id,
+          dueDate: dueDateFor(job.date, snapshot.company?.paymentTermDays ?? 14),
+          serviceDate: servicePeriod(job.date, job.interval),
+        };
+        update((d) => ({ ...d, documents: d.documents.map((x) => (x.id === copy.id ? full : x)) }));
+        created.push(full);
+      }
+    } finally {
+      recurringBusy.current = false;
+    }
+    return created;
+  }, [duplicateDoc, update]);
+
   const saveExpense = useCallback((expense: Expense) => {
     const exists = !!expense.id && dataRef.current.expenses.some((e) => e.id === expense.id);
     if (exists) {
@@ -919,10 +967,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<Store>(() => ({
     data, ready, auth, authenticated, sync, dismissSyncNotice, companies, canAddCompany: mayAddCompany, can, requireFeature, design, activeCompanyId, role, creatingCompany, switchCompany, startNewCompany, cancelNewCompany,
     upgradeNotice, dismissUpgrade, saveCompany, saveCustomer, deleteCustomer, saveMaterial, deleteMaterial, bookStock, createDoc, saveDoc, deleteDoc,
-    setDocStatus, convertDoc, duplicateDoc, saveExpense, deleteExpense, saveDesign, saveSettings, saveLocation, deleteLocation, markSent, replaceAll, loadDemo, reset,
+    setDocStatus, convertDoc, duplicateDoc, runRecurring, saveExpense, deleteExpense, saveDesign, saveSettings, saveLocation, deleteLocation, markSent, replaceAll, loadDemo, reset,
   }), [data, ready, auth, authenticated, sync, dismissSyncNotice, companies, mayAddCompany, can, requireFeature, design, activeCompanyId, role, creatingCompany, switchCompany, startNewCompany, cancelNewCompany,
     upgradeNotice, dismissUpgrade, saveCompany, saveCustomer, deleteCustomer, saveMaterial, deleteMaterial, bookStock, createDoc, saveDoc, deleteDoc,
-    setDocStatus, convertDoc, duplicateDoc, saveExpense, deleteExpense, saveDesign, saveSettings, saveLocation, deleteLocation, markSent, replaceAll, loadDemo, reset]);
+    setDocStatus, convertDoc, duplicateDoc, runRecurring, saveExpense, deleteExpense, saveDesign, saveSettings, saveLocation, deleteLocation, markSent, replaceAll, loadDemo, reset]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

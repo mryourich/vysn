@@ -1,8 +1,8 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ArrowDownLeft, Plus, Search, Trash2, Wallet } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, Camera, FileText, Loader2, Paperclip, Plus, Search, Sparkles, Trash2, Wallet, X } from 'lucide-react';
 import { MONTHS_LONG, currencySymbol, expenseGross, formatDate, money, round2, today } from '../../../lib/calc';
 import { formatRate, taxProfile } from '../../../lib/tax';
 import { useStore } from '../../../lib/store';
@@ -10,6 +10,9 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../../../lib/types';
 import type { Expense } from '../../../lib/types';
 import { Empty, Field, Modal, NumberInput, PageHeader, Segmented, StatCard, VatSelect, useCreateAction } from '../../../components/app/ui';
 import { QuotaBar } from '../../../components/app/quota';
+import { cashRegisterStatus } from '../../../lib/accounting';
+import { supabaseConfigured } from '../../../lib/db/supabase';
+import { RECEIPT_ACCEPT, prepareReceipt, receiptUrl, removeReceipt, scanReceipt, uploadReceipt } from '../../../lib/receipts';
 
 const blank = (vat: number, kind: Expense['kind'] = 'expense'): Expense => ({
   id: '', kind, date: today(), supplier: '', description: '', category: kind === 'income' ? 'Barverkauf' : 'Material & Waren', net: 0, vat, receiptNo: '',
@@ -57,6 +60,7 @@ function Expenses() {
   }
   const yearAll = data.expenses.filter((e) => e.date.startsWith(year));
   const sumOf = (kind: Expense['kind']) => yearAll.filter((e) => e.kind === kind).reduce((s, e) => s + amountOf(e), 0);
+  const rksv = cashRegisterStatus(data, Number(year) || new Date().getFullYear());
   const categories = filter === 'income' ? INCOME_CATEGORIES : filter === 'expense' ? EXPENSE_CATEGORIES : [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES];
 
   return (
@@ -67,6 +71,13 @@ function Expenses() {
           <button className="btn btn-primary" onClick={() => setEditing(blank(defaultVat))}><Plus size={16} /> Ausgabe erfassen</button>
         </>} />
       <QuotaBar kind="booking" />
+      {rksv.required || rksv.near ? (
+        <div className={`notice ${rksv.required ? 'notice-danger' : 'notice-warn'} mb`}><AlertTriangle size={16} />
+          <span>{rksv.required
+            ? <>Barumsätze {year}: <strong>{money(rksv.cash)}</strong>. Ab 7.500 € Barumsatz (bei mehr als 15.000 € Jahresumsatz) brauchen Sie eine <strong>Registrierkasse mit Signatur</strong> (§ 131b BAO). VYSNER One ersetzt keine Registrierkasse – bitte mit der Steuerberatung klären.</>
+            : <>Barumsätze {year}: <strong>{money(rksv.cash)}</strong> – die Grenze für die Registrierkassenpflicht liegt bei 7.500 € (bei mehr als 15.000 € Jahresumsatz).</>}</span>
+        </div>
+      ) : null}
 
       <div className="stats stats-3">
         <StatCard label={`Ausgaben ${year}`} value={money(sumOf('expense'))} sub={small ? 'brutto' : 'netto'} />
@@ -99,7 +110,7 @@ function Expenses() {
                           <span className={`avatar avatar-sq${e.kind === 'income' ? ' avatar-income' : ''}`}>{e.kind === 'income' ? <ArrowDownLeft size={15} /> : <Wallet size={15} />}</span>
                           <span><strong>{e.supplier || e.description || (e.kind === 'income' ? 'Einnahme' : 'Ausgabe')}</strong><small>{[e.description !== e.supplier ? e.description : '', formatDate(e.date)].filter(Boolean).join(' · ')}</small></span>
                         </span>
-                        <span className="td-muted hide-sm">{e.category}</span>
+                        <span className="td-muted hide-sm">{e.receiptPath ? <Paperclip size={13} aria-label="mit Beleg" /> : null} {e.category}</span>
                         <span className={`td-num${e.kind === 'income' ? ' text-success' : ''}`}>{e.kind === 'income' ? '+ ' : ''}{money(amountOf(e))}<small className="td-sub">{small ? 'brutto' : `${e.kind === 'income' ? 'zzgl.' : '+'} ${formatRate(e.vat)} ${tax.label}`}</small></span>
                       </div>
                     ))}
@@ -120,12 +131,72 @@ function Expenses() {
 }
 
 function ExpenseModal({ expense, onClose }: { expense: Expense; onClose: () => void }) {
-  const { saveExpense, deleteExpense, data } = useStore();
+  const { saveExpense, deleteExpense, data, can, activeCompanyId } = useStore();
   const company = data.company;
   const tax = taxProfile(company);
   const [e, setE] = useState(expense);
   const [mode, setMode] = useState<'gross' | 'net'>('gross');
   const [amount, setAmount] = useState(expense.id ? expenseGross(expense) : 0);
+  const [busy, setBusy] = useState('');
+  const [note, setNote] = useState<{ tone: 'info' | 'warn'; text: string } | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const withAi = can('ai');
+
+  // Beleg fotografieren/hochladen: speichern und – mit KI-Assistent – Felder automatisch ausfüllen
+  const attach = async (file: File) => {
+    if (!activeCompanyId) return;
+    setNote(null);
+    try {
+      setBusy('Bereite Beleg vor …');
+      const prepared = await prepareReceipt(file);
+      setBusy('Lade Beleg hoch …');
+      const path = await uploadReceipt(activeCompanyId, e.date, prepared);
+      let next: Expense = { ...e, receiptPath: path };
+      if (withAi && e.kind === 'expense') {
+        setBusy('KI liest den Beleg …');
+        try {
+          const f = await scanReceipt(activeCompanyId, prepared);
+          next = {
+            ...next,
+            supplier: f.supplier || next.supplier,
+            date: f.date || next.date,
+            receiptNo: f.receiptNo || next.receiptNo,
+            description: f.description || next.description,
+            category: f.category || next.category,
+            vat: f.vat >= 0 && !company?.smallBusiness ? f.vat : next.vat,
+          };
+          if (f.gross > 0) { setAmount(f.gross); setMode('gross'); }
+          const warn = f.currency && f.currency !== 'EUR' ? `Der Beleg ist in ${f.currency} – bitte den Betrag in Euro umrechnen.`
+            : f.gross > 400 && !f.billedTo ? 'Rechnungen über 400 € brauchen Name und Anschrift Ihrer Firma, sonst ist kein Vorsteuerabzug möglich.'
+              : '';
+          setNote(warn ? { tone: 'warn', text: warn } : { tone: 'info', text: 'Felder aus dem Beleg übernommen – bitte kurz prüfen.' });
+        } catch (err) {
+          setNote({ tone: 'warn', text: `Beleg gespeichert. ${(err as Error).message}` });
+        }
+      }
+      setE(next);
+    } catch (err) {
+      setNote({ tone: 'warn', text: (err as Error).message });
+    } finally {
+      setBusy('');
+    }
+  };
+  const openReceipt = async () => {
+    if (!e.receiptPath) return;
+    const win = window.open('', '_blank');
+    try {
+      const url = await receiptUrl(e.receiptPath);
+      if (win) win.location.href = url; else window.location.href = url;
+    } catch (err) {
+      win?.close();
+      setNote({ tone: 'warn', text: (err as Error).message });
+    }
+  };
+  const detach = () => {
+    // Nur bei neuen Belegen gleich löschen – gespeicherte Ausgaben behalten die Datei bis zum Speichern
+    if (e.receiptPath && e.receiptPath !== expense.receiptPath) removeReceipt(e.receiptPath).catch(() => {});
+    setE({ ...e, receiptPath: '' });
+  };
   const net = mode === 'gross' ? round2(amount / (1 + e.vat / 100)) : amount;
   const income = e.kind === 'income';
   const noun = income ? 'Einnahme' : 'Ausgabe';
@@ -140,10 +211,28 @@ function ExpenseModal({ expense, onClose }: { expense: Expense; onClose: () => v
       footer={<>
         {expense.id ? <button className="btn btn-quiet danger mr-auto" onClick={() => { if (confirm(`${noun} löschen?`)) { deleteExpense(expense.id); onClose(); } }}><Trash2 size={16} /> Löschen</button> : null}
         <button className="btn btn-quiet" onClick={onClose}>Abbrechen</button>
-        <button className="btn btn-primary" disabled={!valid} onClick={submit}>Speichern</button>
+        <button className="btn btn-primary" disabled={!valid || !!busy} onClick={submit}>Speichern</button>
       </>}>
       <Segmented value={e.kind} options={[['expense', 'Ausgabe'], ['income', 'Einnahme']]}
         onChange={(kind) => setE({ ...e, kind, category: kind === 'income' ? INCOME_CATEGORIES[1] : EXPENSE_CATEGORIES[0] })} />
+      {supabaseConfigured ? (
+        <div className="receipt-box">
+          <input ref={fileInput} type="file" accept={RECEIPT_ACCEPT} capture="environment" hidden onChange={(ev) => { const f = ev.target.files?.[0]; if (f) attach(f); ev.target.value = ''; }} />
+          {busy ? <span className="receipt-busy"><Loader2 size={16} className="spin" /> {busy}</span> : e.receiptPath ? (
+            <>
+              <button type="button" className="btn btn-small" onClick={openReceipt}>{/\.pdf$/.test(e.receiptPath) ? <FileText size={14} /> : <Paperclip size={14} />} Beleg ansehen</button>
+              <button type="button" className="btn btn-quiet btn-small" onClick={() => fileInput.current?.click()}>Ersetzen</button>
+              <button type="button" className="icon-btn" title="Beleg entfernen" aria-label="Beleg entfernen" onClick={detach}><X size={15} /></button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="btn btn-small" onClick={() => fileInput.current?.click()}><Camera size={14} /> Beleg fotografieren oder hochladen</button>
+              <small>{withAi && !income ? <><Sparkles size={12} /> Die KI füllt die Felder aus.</> : 'Foto oder PDF – wird mit der Ausgabe aufbewahrt.'}</small>
+            </>
+          )}
+        </div>
+      ) : null}
+      {note ? <div className={`notice ${note.tone === 'warn' ? 'notice-warn' : ''} mb`}><span>{note.text}</span></div> : null}
       <form className="form-grid" onSubmit={(ev) => { ev.preventDefault(); submit(); }}>
         <Field label={income ? 'Zahler / Herkunft' : 'Lieferant / Empfänger'} span={2}><input value={e.supplier} onChange={(ev) => setE({ ...e, supplier: ev.target.value })} autoFocus /></Field>
         <Field label="Datum"><input type="date" value={e.date} onChange={(ev) => setE({ ...e, date: ev.target.value })} /></Field>

@@ -47,3 +47,24 @@ Liste der Aufgaben, die noch erledigt werden müssen, bevor bzw. nachdem VYSNER 
 - Die Exportdateien (Einstellungen → Berichte & Steuer → Export für Steuerberater) folgen einem Kontenvorschlag nach dem österreichischen Einheitskontenrahmen. Feldnamen, Steuercodes (BMD: 01 Vorsteuer, 03 Umsatzsteuer; RZL: V/U) und Konten sind Annahmen und in der App je Firma änderbar.
 - Mit 1–2 Kanzleien (je eine mit BMD NTCS und RZL) einen Probe-Import machen; anhand der offiziellen Schnittstellenbeschreibung der Anbieter Felder und Codes fix einstellen.
 - Kleinunternehmergrenze (55.000 € brutto) und UVA-Regeln (vierteljährlich bis 100.000 € Vorjahresumsatz, Fälligkeit am 15. des zweitfolgenden Monats) sind in `lib/accounting.ts` hinterlegt – bei Gesetzesänderungen dort anpassen.
+
+## Rechtstexte: Betreiberangaben eintragen und prüfen lassen
+- **Status:** offen – vor dem ersten Verkauf
+- Impressum, Datenschutz, AGB, AVV und Widerruf lesen ihre Angaben aus Umgebungsvariablen `NEXT_PUBLIC_OPERATOR_…` (Liste in `.env.example`). Bei Hostinger eintragen und neu bauen – solange etwas fehlt, zeigen die Seiten einen gelben Hinweis.
+- Die Texte sind ein sorgfältiger Entwurf nach österreichischem Recht (ECG, UGB, MedienG, DSGVO/DSG, FAGG), aber **keine Rechtsberatung**: einmal von einer Anwältin/einem Anwalt oder der WKO-Rechtsberatung prüfen lassen.
+- Unterauftragsverarbeiter (`lib/legal.ts` → `SUBPROCESSORS`) mit den tatsächlich genutzten Diensten abgleichen (z. B. eigener Mailserver, Region des Supabase-Projekts) und die AV-Verträge bei Supabase, Stripe, Hostinger und Anthropic abschließen.
+
+## Steuerfälle auf Rechnungen
+- Reverse Charge Bau (§ 19 Abs. 1a), Leistungen an EU-Unternehmer, innergemeinschaftliche Lieferung, Ausfuhr und nicht steuerbare Leistungen sind wählbar – mit Pflichthinweis, UID-Prüfung, eigenen Erlöskonten, UVA-Kennzahlen (011, 017, 021) und Zusammenfassender Meldung (CSV).
+- Die Steuercodes dieser Sonderfälle für BMD/RZL sind bewusst leer – beim Kanzlei-Test die richtigen Codes in „Export → Kontenplan & Steuercodes“ eintragen.
+- UID-Prüfung über das EU-System (VIES/Stufe 2) ist noch nicht angebunden.
+
+## Automatisierung (Etappe 2): SQL ausführen und prüfen
+- **Status:** offen – **SQL-Datei vor dem Einsatz ausführen**
+- In Supabase → SQL Editor den Inhalt von `supabase/migrations/20270101090000_automation.sql` ausführen. Sie legt an: Serienrechnungen (`documents.recurrence`), Mahnungen (`documents.reminders`), Beleg-Fotos (`expenses.receipt_path`) und den privaten Speicher `receipts` (nur die eigene Firma hat Zugriff).
+- Ohne die SQL-Datei läuft alles wie bisher; nur Serienrechnungen, Mahnungen und Beleg-Fotos werden dann nicht gespeichert.
+- **Zahlen mit Code:** erscheint auf offenen Rechnungen automatisch, sobald unter Unternehmensdaten eine IBAN steht (abschaltbar unter Rechnungsdesign). Einmal mit George, ELBA o. Ä. testen.
+- **Mahnwesen:** Stufen, Wartetage, Spesen und Texte unter Einstellungen → Mahnwesen. Verzugszinsen werden nicht automatisch berechnet.
+- **Bankabgleich:** CSV (George, ELBA, Bank Austria, BAWAG …) oder CAMT.053. Einmal mit echten Exporten der Hausbanken testen – die Spaltennamen sind je Bank verschieden.
+- **Beleg-Foto mit KI:** gehört zur KI-Zusatzbuchung und zählt als eine Aufgabe. Ohne KI-Buchung wird das Foto nur aufbewahrt. Aufbewahrungspflicht in Österreich: 7 Jahre – gespeicherte Belege werden beim Löschen einer Ausgabe nicht mitgelöscht.
+- **Rücklage für Steuern/SVS:** grobe Schätzung (ESt-Tarif 2026, Gewinnfreibetrag, SVS ohne Mindestbeitragsgrundlage, KöSt 23 %) – im Text als Schätzung gekennzeichnet; Werte jährlich aktualisieren.

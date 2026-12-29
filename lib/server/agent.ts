@@ -414,7 +414,7 @@ const PROPOSALS: Record<string, AgentAction['type']> = {
 };
 
 /** Kosten Claude Sonnet 5.5 je Million Tokens in US-Dollar: Eingabe 2, Cache-Schreiben 2,50, Cache-Lesen 0,20, Ausgabe 10 */
-function costOf(u: Anthropic.Beta.BetaUsage) {
+export function costOf(u: Anthropic.Beta.BetaUsage) {
   return Math.round((u.input_tokens || 0) * 2 + (u.cache_creation_input_tokens || 0) * 2.5 + (u.cache_read_input_tokens || 0) * 0.2 + (u.output_tokens || 0) * 10);
 }
 

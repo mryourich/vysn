@@ -10,6 +10,7 @@ import { CompanyForm } from './company-form';
 import type { CompanySection } from './company-form';
 import { Brand } from './brand';
 import { Field } from './ui';
+import { DPA_VERSION, TERMS_VERSION } from '../../lib/legal';
 
 const STEPS: { title: string; text: string; sections: CompanySection[] }[] = [
   { title: 'Ihr Unternehmen', text: 'Diese Angaben erscheinen im Briefkopf Ihrer Angebote und Rechnungen.', sections: ['basics', 'contact'] },
@@ -60,6 +61,7 @@ export function Onboarding() {
               // Rechtsform und Branche bestimmen Auswertungen, UVA und Module – später unter Einstellungen änderbar
               accounting: { ...suggestAccounting(defaultAccounting(), legalForm, company.smallBusiness), industry },
               modules: { inventory: INDUSTRIES.find((i) => i.id === industry)!.inventory },
+              legal: { termsVersion: TERMS_VERSION, dpaVersion: DPA_VERSION, acceptedAt: new Date().toISOString() },
             });
           }}>
             {step === 0 ? (
@@ -77,6 +79,7 @@ export function Onboarding() {
               </div>
             ) : null}
             <CompanyForm value={company} onChange={setCompany} sections={current.sections} />
+            {step === STEPS.length - 1 ? <p className="login-legal">Mit „Einrichtung abschließen“ schließen Sie für Ihre Firma den <a href="/avv" target="_blank">Auftragsverarbeitungsvertrag</a> ab und akzeptieren die <a href="/agb" target="_blank">AGB</a>.</p> : null}
             <div className="onboarding-actions">
               {step > 0 ? <button type="button" className="btn btn-quiet" onClick={() => setStep(step - 1)}><ArrowLeft size={16} /> Zurück</button>
                 : canCancel ? <button type="button" className="btn btn-quiet" onClick={() => cancelNewCompany()}><X size={16} /> Abbrechen</button> : <span />}

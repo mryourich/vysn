@@ -120,3 +120,24 @@ export function PageFrame({ children, style, title }: { children: ReactNode; sty
   }
   return <div className="a4-page" style={toCss(style, { width: 595, minHeight: 842, position: 'relative', background: '#fff', boxSizing: 'border-box' })}>{children}</div>;
 }
+
+/** QR-Code als Vektorgrafik (PDF) bzw. Inline-SVG (Vorschau) */
+export function Qr({ matrix, size, style }: { matrix: boolean[][]; size: number; style?: Style }) {
+  const lib = useLib();
+  const n = matrix.length + 2;
+  let d = '';
+  matrix.forEach((row, y) => row.forEach((on, x) => { if (on) d += `M${x + 1} ${y + 1}h1v1h-1z`; }));
+  if (lib) {
+    return (
+      <lib.Svg width={size} height={size} viewBox={`0 0 ${n} ${n}`} style={style as never}>
+        <lib.Rect x={0} y={0} width={n} height={n} fill="#ffffff" />
+        <lib.Path d={d} fill="#000000" />
+      </lib.Svg>
+    );
+  }
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${n} ${n}`} shapeRendering="crispEdges" style={toCss(style)}>
+      <rect width={n} height={n} fill="#fff" /><path d={d} fill="#000" />
+    </svg>
+  );
+}

@@ -30,6 +30,8 @@ export function migrate(raw: unknown): Data {
       modules: { inventory: true, ...(d.settings?.modules || {}) },
       email: { ...defaultSettings().email, ...(d.settings?.email || {}) },
       numbers: { prefixes: { ...(d.settings?.numbers?.prefixes || {}) } },
+      dunning: { ...defaultSettings().dunning, ...(d.settings?.dunning || {}) },
+      legal: d.settings?.legal,
     },
     counters: { ...base.counters, ...(d.counters || {}) },
     usage: d.usage && typeof d.usage === 'object' ? { month: String(d.usage.month || ''), counts: { ...(d.usage.counts || {}) } } : base.usage,

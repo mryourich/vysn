@@ -52,6 +52,8 @@ export const companyFromRow = (r: Row): { company: Company; design: InvoiceDesig
     modules: { inventory: true, ...(((r.settings as Partial<Settings>) || {}).modules || {}) },
     email: { ...defaultSettings().email, ...(((r.settings as Partial<Settings>) || {}).email || {}) },
     numbers: { prefixes: { ...(((r.settings as Partial<Settings>) || {}).numbers?.prefixes || {}) } },
+    dunning: { ...defaultSettings().dunning, ...(((r.settings as Partial<Settings>) || {}).dunning || {}) },
+    legal: ((r.settings as Partial<Settings>) || {}).legal,
   },
   company: {
     ...emptyCompany(),
@@ -207,6 +209,9 @@ export const documentToRow = (d: SalesDoc, companyId: string): Row => ({
   stock_booked: d.stockBooked,
   sent_at: d.sentAt || null,
   sent_to: d.sentTo,
+  // Neue Spalten nur mitsenden, wenn benutzt – so laufen ältere Datenbanken ohne Migration weiter
+  ...(d.recurrence !== undefined ? { recurrence: d.recurrence } : {}),
+  ...(d.reminders?.length ? { reminders: d.reminders } : {}),
   created_at: d.createdAt || new Date().toISOString(),
 });
 
@@ -230,6 +235,8 @@ export const documentFromRow = (r: Row): SalesDoc => ({
   sentAt: r.sent_at ? new Date(str(r.sent_at)).toISOString() : '',
   sentTo: str(r.sent_to),
   createdAt: str(r.created_at),
+  recurrence: (r.recurrence as SalesDoc['recurrence']) || undefined,
+  reminders: Array.isArray(r.reminders) ? (r.reminders as SalesDoc['reminders']) : [],
 });
 
 export const expenseToRow = (e: Expense, companyId: string): Row => ({
@@ -243,6 +250,8 @@ export const expenseToRow = (e: Expense, companyId: string): Row => ({
   net: e.net,
   vat: e.vat,
   receipt_no: e.receiptNo,
+  // Nur senden, wenn die Spalte bekannt ist (ältere Datenbanken ohne SQL-Datei „automation“)
+  ...(e.receiptPath !== undefined ? { receipt_path: e.receiptPath } : {}),
 });
 
 export const expenseFromRow = (r: Row): Expense => ({
@@ -255,6 +264,7 @@ export const expenseFromRow = (r: Row): Expense => ({
   net: num(r.net),
   vat: num(r.vat),
   receiptNo: str(r.receipt_no),
+  ...(r.receipt_path !== undefined && r.receipt_path !== null ? { receiptPath: str(r.receipt_path) } : {}),
 });
 
 export const locationToRow = (l: StorageLocation, companyId: string): Row => ({

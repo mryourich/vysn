@@ -4,6 +4,8 @@ import { File, Paths } from 'expo-file-system';
 import { docTotals, formatDate, lineNet, money, monthlyTotals, positionLabels, qty } from '../shared/calc';
 import { DOC_KINDS, docTexts } from '../shared/docs';
 import { formatRate, taxProfile } from '../shared/tax';
+import { isTaxFreeCase, taxCaseOf } from '../shared/taxcases';
+import { invoicePayload, qrSvg } from '../shared/epc';
 import type { Data, SalesDoc } from '../shared/types';
 
 const esc = (s: string | undefined | null) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -42,6 +44,10 @@ export function docHtml(data: Data, doc: SalesDoc) {
   if (customer?.number && doc.kind !== 'order') meta.push(['Kundennr.', customer.number]);
   if (doc.kind === 'invoice' && doc.serviceDate) meta.push(['Leistungsdatum', doc.serviceDate]);
   if (doc.dueDate) meta.push([cfg.dueLabel, formatDate(doc.dueDate)]);
+  const taxFree = doc.kind !== 'order' && isTaxFreeCase(doc.recipient.taxCase);
+  const payText = doc.kind === 'invoice' && doc.status !== 'paid' && doc.status !== 'cancelled' && design.payQr !== false ? invoicePayload(company, doc) : null;
+  if (doc.kind !== 'order' && doc.recipient.vatId) meta.push(['UID Kunde', doc.recipient.vatId]);
+  if (taxFree && company.vatId) meta.push(['UID', company.vatId]);
 
   const address = [r.name, r.contactPerson && r.contactPerson !== r.name ? r.contactPerson : '', r.street, [r.zip, r.city].filter(Boolean).join(' '),
     r.country && r.country !== (company.country || 'Deutschland') ? r.country : ''].filter(Boolean);
@@ -128,9 +134,11 @@ export function docHtml(data: Data, doc: SalesDoc) {
   </table>
   ${totalRows}
   ${prices && doc.items.some((i) => i.variant) ? `<div class="muted">Optionale Positionen und Alternativen (Beträge in Klammern) sind in der ${esc(cfg.totalLabel || 'Summe')} nicht enthalten.</div>` : ''}
+  ${prices && taxFree ? `<div class="outro"><strong>${esc(taxCaseOf(doc.recipient.taxCase).note)}</strong></div>` : ''}
   ${prices && company.smallBusiness ? `<div class="muted">${esc(tax.smallBusinessNote)}</div>` : ''}
   ${outro ? `<div class="outro">${lines(outro)}</div>` : ''}
   ${company.owner ? `<div>${esc(company.owner)}</div>` : ''}
+  ${payText ? `<div style="display:flex;align-items:center;gap:10px;margin-top:16px">${qrSvg(payText, 84)}<div><strong>Zahlen mit Code</strong><div class="muted">Mit der Banking-App scannen – Empfänger, Betrag und Rechnungsnummer sind ausgefüllt.</div></div></div>` : ''}
   ${footer}
 </body></html>`;
 }

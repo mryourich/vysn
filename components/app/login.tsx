@@ -82,6 +82,7 @@ export function Login({ invite }: { invite?: { companyName: string; email: strin
                 </Field>
               ) : null}
               {error ? <p className="field-error">{error}</p> : null}
+              {mode === 'signup' ? <p className="login-legal">Mit der Registrierung akzeptieren Sie die <a href="/agb" target="_blank">AGB</a> und den <a href="/avv" target="_blank">Auftragsverarbeitungsvertrag</a>. Informationen zum Datenschutz finden Sie in der <a href="/datenschutz" target="_blank">Datenschutzerklärung</a>.</p> : null}
               <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'Bitte warten…' : <>{cta} <ArrowRight size={16} /></>}</button>
             </form>
           )}
