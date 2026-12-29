@@ -2,6 +2,7 @@ import { uid } from '../calc';
 import { defaultDesign, defaultSettings, emptyCompany, emptyData } from '../defaults';
 import type { CompanySummary, Data } from '../types';
 import type { StorageAdapter } from './adapter';
+import { normalizeAccounting } from '../accounting';
 
 const LEGACY_KEY = 'vysn-one-data-v1';
 const WORKSPACE_KEY = 'vysn-one-workspace-v2';
@@ -25,7 +26,8 @@ export function migrate(raw: unknown): Data {
     locations: d.locations || [],
     design: { ...defaultDesign(), ...(d.design || {}) },
     settings: {
-      datev: { ...defaultSettings().datev, ...(d.settings?.datev || {}) },
+      accounting: normalizeAccounting(d.settings?.accounting, !!d.company?.smallBusiness),
+      modules: { inventory: true, ...(d.settings?.modules || {}) },
       email: { ...defaultSettings().email, ...(d.settings?.email || {}) },
       numbers: { prefixes: { ...(d.settings?.numbers?.prefixes || {}) } },
     },

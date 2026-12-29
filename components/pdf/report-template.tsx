@@ -7,12 +7,12 @@ import type { Company } from '../../lib/types';
 import { Img, PageFrame, PageNumber, T, V } from './primitives';
 import type { Style } from './primitives';
 
-type Props = { company: Company; pl: ProfitLoss; periodLabel: string; basisLabel: string; accent: string };
+type Props = { company: Company; pl: ProfitLoss; periodLabel: string; basisLabel: string; accent: string; title?: string };
 
 const MUTED = '#6a717a';
 const LINE = '#dcdfe3';
 
-export function ReportTemplate({ company, pl, periodLabel, basisLabel, accent }: Props) {
+export function ReportTemplate({ company, pl, periodLabel, basisLabel, accent, title = 'Gewinn- und Verlustrechnung' }: Props) {
   const tax = taxProfile(company);
   const bold: Style = { fontFamily: 'Helvetica', fontWeight: 'bold' };
   const row = (label: string, value: number, opts: { strong?: boolean; indent?: boolean; sign?: '-' | '+' } = {}) => (
@@ -22,7 +22,7 @@ export function ReportTemplate({ company, pl, periodLabel, basisLabel, accent }:
     </V>
   );
   return (
-    <PageFrame title={`GuV ${periodLabel}`} style={{ fontFamily: 'Helvetica', fontSize: 9.5, paddingTop: 44, paddingBottom: 60, paddingHorizontal: 50, color: '#1d232a' }}>
+    <PageFrame title={`Auswertung ${periodLabel}`} style={{ fontFamily: 'Helvetica', fontSize: 9.5, paddingTop: 44, paddingBottom: 60, paddingHorizontal: 50, color: '#1d232a' }}>
       <V style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 26 }}>
         <V>
           <T style={[bold, { fontSize: 11 }]}>{company.name}</T>
@@ -30,7 +30,7 @@ export function ReportTemplate({ company, pl, periodLabel, basisLabel, accent }:
         </V>
         {company.logo ? <Img src={company.logo} style={{ height: 34, width: Math.min(34 * (company.logoRatio || 1), 160) }} /> : null}
       </V>
-      <T style={[bold, { fontSize: 17, color: accent }]}>Gewinn- und Verlustrechnung</T>
+      <T style={[bold, { fontSize: 17, color: accent }]}>{title}</T>
       <T style={{ color: MUTED, marginTop: 2, marginBottom: 18 }}>{`${periodLabel} · ${basisLabel} · erstellt am ${formatDate(today())}`}</T>
 
       {row('Umsatzerlöse (netto)', pl.revenue, { strong: true })}

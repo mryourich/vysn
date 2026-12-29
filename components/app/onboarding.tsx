@@ -2,11 +2,14 @@
 
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Sparkles, X } from 'lucide-react';
+import { INDUSTRIES, LEGAL_FORMS, defaultAccounting, suggestAccounting } from '../../lib/accounting';
 import { emptyCompany } from '../../lib/defaults';
+import type { Industry, LegalForm } from '../../lib/types';
 import { useStore } from '../../lib/store';
 import { CompanyForm } from './company-form';
 import type { CompanySection } from './company-form';
 import { Brand } from './brand';
+import { Field } from './ui';
 
 const STEPS: { title: string; text: string; sections: CompanySection[] }[] = [
   { title: 'Ihr Unternehmen', text: 'Diese Angaben erscheinen im Briefkopf Ihrer Angebote und Rechnungen.', sections: ['basics', 'contact'] },
@@ -19,6 +22,8 @@ export function Onboarding() {
   const canCancel = creatingCompany && companies.length > 0;
   const [company, setCompany] = useState(emptyCompany);
   const [step, setStep] = useState(0);
+  const [industry, setIndustry] = useState<Industry>('sonstige');
+  const [legalForm, setLegalForm] = useState<LegalForm>('eu');
   const current = STEPS[step];
   const canContinue = step > 0 || company.name.trim().length > 1;
 
@@ -51,8 +56,26 @@ export function Onboarding() {
             e.preventDefault();
             if (!canContinue) return;
             if (step < STEPS.length - 1) setStep(step + 1);
-            else saveCompany({ ...company, name: company.name.trim() });
+            else saveCompany({ ...company, name: company.name.trim() }, {
+              // Rechtsform und Branche bestimmen Auswertungen, UVA und Module – später unter Einstellungen änderbar
+              accounting: { ...suggestAccounting(defaultAccounting(), legalForm, company.smallBusiness), industry },
+              modules: { inventory: INDUSTRIES.find((i) => i.id === industry)!.inventory },
+            });
           }}>
+            {step === 0 ? (
+              <div className="form-grid mb">
+                <Field label="Branche" span={2}>
+                  <select value={industry} onChange={(e) => setIndustry(e.target.value as Industry)}>
+                    {INDUSTRIES.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}
+                  </select>
+                </Field>
+                <Field label="Rechtsform" span={2}>
+                  <select value={legalForm} onChange={(e) => setLegalForm(e.target.value as LegalForm)}>
+                    {LEGAL_FORMS.map((f) => <option key={f.id} value={f.id}>{f.label} – {f.hint}</option>)}
+                  </select>
+                </Field>
+              </div>
+            ) : null}
             <CompanyForm value={company} onChange={setCompany} sections={current.sections} />
             <div className="onboarding-actions">
               {step > 0 ? <button type="button" className="btn btn-quiet" onClick={() => setStep(step - 1)}><ArrowLeft size={16} /> Zurück</button>

@@ -83,7 +83,8 @@ type Store = {
   /** Darf der Nutzer eine weitere Firma anlegen (Start/Solo: nur eine) */
   canAddCompany: boolean;
   dismissUpgrade: () => void;
-  saveCompany: (company: Company) => void;
+  /** settings: beim Anlegen einer Firma z. B. Rechtsform und Module */
+  saveCompany: (company: Company, settings?: Partial<Settings>) => void;
   /** Speichert einen Kunden; `null`, wenn ein neuer Kunde das Monatslimit überschreiten würde. */
   saveCustomer: (customer: Customer) => Promise<Customer | null>;
   deleteCustomer: (id: string) => void;
@@ -701,7 +702,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return false;
   }, []);
 
-  const saveCompany = useCallback((company: Company) => update((d) => ({ ...d, company })), [update]);
+  const saveCompany = useCallback((company: Company, settings?: Partial<Settings>) => update((d) => ({ ...d, company, settings: settings ? { ...d.settings, ...settings } : d.settings })), [update]);
 
   /** Nummer aus dem Nummernkreis; ohne Verbindung `null` (vorläufige Nummer, endgültig beim Abgleich). */
   const allocateNumber = useCallback(async (key: string, localNext: number): Promise<number | null> => {
@@ -814,7 +815,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     let materials = d.materials;
     let stockBooked = doc.stockBooked;
     if (doc.kind === 'invoice') {
-      if (!stockBooked && (status === 'sent' || status === 'paid')) {
+      // Ohne Lager-Modul wird nichts abgebucht; bereits Gebuchtes wird beim Storno trotzdem zurückgebucht
+      if (!stockBooked && d.settings.modules.inventory && (status === 'sent' || status === 'paid')) {
         materials = applyStock(d, doc, -1, `Rechnung ${doc.number}`);
         stockBooked = true;
       } else if (stockBooked && status === 'cancelled') {
@@ -823,7 +825,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
     } else if (doc.kind === 'order') {
       // Wareneingang: „Erhalten“ bucht die bestellten Artikel ein, Zurücknehmen bucht sie wieder aus
-      if (!stockBooked && status === 'accepted') {
+      if (!stockBooked && d.settings.modules.inventory && status === 'accepted') {
         materials = applyStock(d, doc, 1, `Wareneingang ${doc.number}`);
         stockBooked = true;
       } else if (stockBooked && status !== 'accepted') {

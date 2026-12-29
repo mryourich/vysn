@@ -1,6 +1,7 @@
 import { defaultDesign, emptyCompany } from '../defaults';
 import { defaultSettings } from '../defaults';
 import type { Billing, Company, Customer, Expense, InvoiceDesign, LineItem, Material, Recipient, SalesDoc, Settings, StockMovement, StorageLocation } from '../types';
+import { normalizeAccounting } from '../accounting';
 
 /*
  * Conversion between the app model (camelCase, '' for empty dates) and the
@@ -46,7 +47,9 @@ export const companyToRow = (c: Company, design: InvoiceDesign, settings: Settin
 
 export const companyFromRow = (r: Row): { company: Company; design: InvoiceDesign; settings: Settings } => ({
   settings: {
-    datev: { ...defaultSettings().datev, ...(((r.settings as Partial<Settings>) || {}).datev || {}) },
+    accounting: normalizeAccounting(((r.settings as Partial<Settings>) || {}).accounting, !!r.small_business),
+    // Ältere Firmen ohne Moduleinstellung behalten ihr Lager
+    modules: { inventory: true, ...(((r.settings as Partial<Settings>) || {}).modules || {}) },
     email: { ...defaultSettings().email, ...(((r.settings as Partial<Settings>) || {}).email || {}) },
     numbers: { prefixes: { ...(((r.settings as Partial<Settings>) || {}).numbers?.prefixes || {}) } },
   },

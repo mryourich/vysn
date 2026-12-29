@@ -41,3 +41,9 @@ Liste der Aufgaben, die noch erledigt werden müssen, bevor bzw. nachdem VYSNER 
 - **Upload-Schlüssel** `vysner-upload.jks` mit `keystore.properties` sicher aufbewahren – nie ins Repository.
 - **Für die Prüfung** ein Demo-Konto anlegen (Apple und Google verlangen Zugangsdaten).
 - **Noch nicht in der App:** Buchführung (Einnahmen/Ausgaben), GuV, DATEV, Design und Einstellungen – öffnen sich auf vysnone.com.
+
+## BMD- und RZL-Export mit einer Kanzlei testen
+- **Status:** offen – Pflicht, bevor mit „BMD/RZL-kompatibel“ geworben wird
+- Die Exportdateien (Einstellungen → Berichte & Steuer → Export für Steuerberater) folgen einem Kontenvorschlag nach dem österreichischen Einheitskontenrahmen. Feldnamen, Steuercodes (BMD: 01 Vorsteuer, 03 Umsatzsteuer; RZL: V/U) und Konten sind Annahmen und in der App je Firma änderbar.
+- Mit 1–2 Kanzleien (je eine mit BMD NTCS und RZL) einen Probe-Import machen; anhand der offiziellen Schnittstellenbeschreibung der Anbieter Felder und Codes fix einstellen.
+- Kleinunternehmergrenze (55.000 € brutto) und UVA-Regeln (vierteljährlich bis 100.000 € Vorjahresumsatz, Fälligkeit am 15. des zweitfolgenden Monats) sind in `lib/accounting.ts` hinterlegt – bei Gesetzesänderungen dort anpassen.

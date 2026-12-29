@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { AlertTriangle, FilePlus2, Mic, ReceiptText, ScanLine } from 'lucide-react-native';
+import { AlertTriangle, FilePlus2, Mic, ReceiptText, ScanLine, Users } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Badge, Card, Empty, H, Row, Screen, Stat } from '../../components/ui';
 import { MONTHS_LONG, displayStatus, docTotals, formatDate, isOverdue, money, qty, today } from '../../shared/calc';
@@ -19,7 +19,8 @@ export default function Dashboard() {
   const sum = (list: typeof invoices, f: 'net' | 'gross') => list.reduce((s, d) => s + docTotals(d.items, small)[f], 0);
   const monthRevenue = sum(invoices.filter((d) => (d.status === 'sent' || d.status === 'paid') && d.date.startsWith(month)), 'net');
   const openOffers = data.documents.filter((d) => d.kind === 'offer' && d.status === 'sent');
-  const lowStock = data.materials.filter((m) => m.minStock > 0 && m.stock <= m.minStock);
+  const inventory = data.settings.modules.inventory;
+  const lowStock = inventory ? data.materials.filter((m) => m.minStock > 0 && m.stock <= m.minStock) : [];
   const recent = [...data.documents].sort((a, b) => (b.createdAt || b.date).localeCompare(a.createdAt || a.date)).slice(0, 6);
 
   return (
@@ -29,7 +30,7 @@ export default function Dashboard() {
       <View style={st.actions}>
         <Quick icon={ReceiptText} label="Rechnung" onPress={() => newDoc('invoice')} />
         <Quick icon={FilePlus2} label="Angebot" onPress={() => newDoc('offer')} />
-        <Quick icon={ScanLine} label="Scannen" onPress={() => router.push('/scanner')} />
+        {inventory ? <Quick icon={ScanLine} label="Scannen" onPress={() => router.push('/scanner')} /> : <Quick icon={Users} label="Kunde" onPress={() => router.push('/kunde/neu')} />}
         <Quick icon={Mic} label="KI" onPress={() => router.push('/assistent')} dim={!aiBooked} />
       </View>
       <View style={st.stats}>

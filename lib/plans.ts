@@ -101,7 +101,7 @@ export const PLAN_OFFERS: PlanOffer[] = [
     monthly: 24.9,
     yearly: 19.9,
     text: 'Für Betriebe, die ihre Zahlen im Griff haben wollen.',
-    features: ['Unbegrenzt Belege, Kunden & Artikel', 'Mehrere Firmen unter einem Login', 'Eigenes Rechnungsdesign mit Logo', 'Logo-Hintergrund automatisch entfernen', 'GuV, Umsatzsteuer & DATEV-Export', 'E-Mail-Versand & Lager-Scanner', 'E-Mail-Support'],
+    features: ['Unbegrenzt Belege, Kunden & Artikel', 'Mehrere Firmen unter einem Login', 'Eigenes Rechnungsdesign mit Logo', 'Logo-Hintergrund automatisch entfernen', 'E/A-Rechnung, UVA & BMD/RZL-Export', 'E-Mail-Versand & Lager-Scanner', 'E-Mail-Support'],
     cta: 'Business buchen',
     featured: true,
   },
@@ -130,17 +130,17 @@ export const nextPlanForLimits = (plan: PlanId): PaidPlan | null => (plan === 's
  * Funktionen je Tarif
  * Nicht enthaltene Funktionen bleiben sichtbar (mit Schloss); ein Klick öffnet „Jetzt upgraden“.
  * ------------------------------------------------------------------------- */
-export type Feature = 'design' | 'logoBackground' | 'reports' | 'datev' | 'email' | 'scanner' | 'companies' | 'team' | 'ai';
+export type Feature = 'design' | 'logoBackground' | 'reports' | 'taxExport' | 'email' | 'scanner' | 'companies' | 'team' | 'ai';
 
 export const FEATURES: Record<Feature, { label: string; plan: 'business' | 'team'; text: string }> = {
   design: { label: 'Dokumentenlayout & Standardtexte', plan: 'business', text: 'Farben, Schrift, Logo-Position, Aufbau und Standardtexte aller Belege frei gestalten.' },
   logoBackground: { label: 'Logo-Hintergrund entfernen', plan: 'business', text: 'Den Hintergrund Ihres Logos automatisch freistellen – für saubere Rechnungen.' },
-  reports: { label: 'GuV & Finanzen', plan: 'business', text: 'Gewinn und Verlust, Umsatzsteuer und Auswertungen nach Monat, Quartal und Jahr.' },
-  datev: { label: 'DATEV-Export', plan: 'business', text: 'Buchungsstapel für Ihre Steuerberatung mit einem Klick erzeugen.' },
+  reports: { label: 'Auswertungen & Umsatzsteuer', plan: 'business', text: 'Einnahmen-Ausgaben-Rechnung bzw. Erfolgsübersicht, Umsatzsteuervoranmeldung mit Kennzahlen und Fristen – nach Monat, Quartal und Jahr.' },
+  taxExport: { label: 'BMD- & RZL-Export', plan: 'business', text: 'Buchungsdatei, Belegliste und offene Posten für Ihre Steuerberatung mit einem Klick erzeugen.' },
   email: { label: 'E-Mail-Versand', plan: 'business', text: 'Angebote, Rechnungen und alle weiteren Belege direkt aus VYSNER One per E-Mail versenden – mit PDF im Anhang.' },
   scanner: { label: 'Lager-Scanner & QR-Etiketten', plan: 'business', text: 'Regale und Artikel mit QR-Codes versehen und per Handy ein- und auslagern.' },
   companies: { label: 'Mehrere Firmen', plan: 'business', text: 'Mehrere Firmen unter einem Login – jede mit eigenen Kunden, Nummern und eigenem Design.' },
-  ai: { label: 'Assistent', plan: 'business', text: 'Ihre digitale Bürokraft: schreibt E-Mails an Kunden, erinnert an offene Rechnungen, liest den Posteingang, legt Belege und Kunden an und beantwortet Fragen zu Ihren Zahlen – per Sprache oder Text, ausgeführt erst nach Ihrer Bestätigung. 300 Aufgaben im Monat.' },
+  ai: { label: 'Assistent', plan: 'business', text: 'Ihre digitale Bürokraft: schreibt E-Mails an Kunden, erinnert an offene Rechnungen, liest den Posteingang, legt Belege und Kunden an und beantwortet Fragen zu Ihren Zahlen – per Sprache oder Text. Belege und Kunden legt er direkt an (rückgängig machbar), E-Mails gehen erst nach Ihrer Bestätigung raus. 300 Aufgaben im Monat.' },
   team: { label: 'Team & Rechte', plan: 'team', text: 'Bis zu 5 Personen je Firma einladen – mit Rollen für Inhaber, Admin und Mitarbeiter.' },
 };
 
@@ -155,7 +155,8 @@ export const hasFeature = (plan: PlanId, feature: Feature) => PLAN_RANK[plan] >=
 /** Seiten, die eine Funktion voraussetzen. */
 export const FEATURE_PATHS: [string, Feature][] = [
   ['/app/guv', 'reports'],
-  ['/app/export', 'datev'],
+  ['/app/umsatzsteuer', 'reports'],
+  ['/app/export', 'taxExport'],
   ['/app/scan', 'scanner'],
   ['/app/team', 'team'],
 ];

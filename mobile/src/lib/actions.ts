@@ -91,10 +91,10 @@ export function setDocStatus(d: Data, id: string, status: SalesDoc['status'], pa
   let materials = d.materials;
   let stockBooked = doc.stockBooked;
   if (doc.kind === 'invoice') {
-    if (!stockBooked && (status === 'sent' || status === 'paid')) { materials = applyStock(d, doc, -1, `Rechnung ${doc.number}`); stockBooked = true; }
+    if (!stockBooked && d.settings.modules.inventory && (status === 'sent' || status === 'paid')) { materials = applyStock(d, doc, -1, `Rechnung ${doc.number}`); stockBooked = true; }
     else if (stockBooked && status === 'cancelled') { materials = applyStock(d, doc, 1, `Storno ${doc.number}`); stockBooked = false; }
   } else if (doc.kind === 'order') {
-    if (!stockBooked && status === 'accepted') { materials = applyStock(d, doc, 1, `Wareneingang ${doc.number}`); stockBooked = true; }
+    if (!stockBooked && d.settings.modules.inventory && status === 'accepted') { materials = applyStock(d, doc, 1, `Wareneingang ${doc.number}`); stockBooked = true; }
     else if (stockBooked && status !== 'accepted') { materials = applyStock(d, doc, -1, `Wareneingang ${doc.number} zurückgenommen`); stockBooked = false; }
   }
   const next: SalesDoc = { ...doc, status, stockBooked, paidDate: status === 'paid' ? paidDate || doc.paidDate || today() : '' };

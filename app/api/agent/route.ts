@@ -4,6 +4,8 @@ import { agentTurn } from '../../../lib/server/agent';
 import type { AgentEvent } from '../../../lib/server/agent';
 import { aiActive, aiBookable, aiCostCapMicros, aiDailyLimit, aiMonthlyLimit } from '../../../lib/server/ai-addon';
 import { getMailAccount } from '../../../lib/server/mailbox';
+import { industryLabel, legalFormLabel, normalizeAccounting } from '../../../lib/accounting';
+import type { AccountingSettings } from '../../../lib/types';
 import { adminDb, memberRole, requestToken, userDb, userFromRequest } from '../../../lib/server/supabase-admin';
 
 export const runtime = 'nodejs';
@@ -51,7 +53,7 @@ export async function POST(req: Request) {
   if (JSON.stringify(history).length > MAX_HISTORY_CHARS) return NextResponse.json({ error: 'Das Gespräch ist zu lang – bitte neu beginnen.' }, { status: 413 });
   if (!(await memberRole(companyId, user.id))) return NextResponse.json({ error: 'Kein Zugriff auf diese Firma.' }, { status: 403 });
 
-  const { data: company } = await adminDb().from('companies').select('name, owner, email, phone, default_vat, small_business, country, ai_status').eq('id', companyId).single();
+  const { data: company } = await adminDb().from('companies').select('name, owner, email, phone, default_vat, small_business, country, ai_status, settings').eq('id', companyId).single();
   if (!company || !aiActive(company.ai_status)) {
     return NextResponse.json({ error: 'Der Assistent ist für diese Firma nicht gebucht.', upgrade: 'ai' }, { status: 402 });
   }
@@ -69,8 +71,10 @@ export async function POST(req: Request) {
   }
   const country = String(company.country || 'Deutschland');
   const mail = await getMailAccount(companyId).catch((e) => { console.error('mail account', e); return null; });
+  const acc = normalizeAccounting((company.settings as { accounting?: Partial<AccountingSettings> } | null)?.accounting, !!company.small_business);
   const ctx = {
     companyName: String(company.name || ''),
+    profile: `${legalFormLabel(acc.legalForm)}, Branche ${industryLabel(acc.industry)}, ${acc.method === 'ea' ? 'Einnahmen-Ausgaben-Rechnung' : 'doppelte Buchhaltung (Bilanz)'}${company.small_business ? ', Kleinunternehmer' : `, UVA ${acc.vatPeriod === 'month' ? 'monatlich' : 'vierteljährlich'}`}, Steuerberatung arbeitet mit ${acc.software === 'rzl' ? 'RZL' : 'BMD'}`,
     owner: String(company.owner || ''),
     companyEmail: String(company.email || ''),
     companyPhone: String(company.phone || ''),

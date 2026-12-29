@@ -34,7 +34,7 @@ export function SiteFooter() {
       </div>
       <div className="shell footer-bottom">
         <span>© {new Date().getFullYear()} VYSNER One</span>
-        <span>Für KMU, Handwerk und Dienstleister in Deutschland, Österreich und der Schweiz</span>
+        <span>Für österreichische Betriebe jeder Branche – vom Kleinunternehmer bis zur GmbH</span>
       </div>
     </footer>
   );

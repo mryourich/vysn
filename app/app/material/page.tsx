@@ -15,6 +15,8 @@ import { QuotaBar } from '../../../components/app/quota';
 
 export default function MaterialPage() {
   const { data, deleteMaterial, can, requireFeature } = useStore();
+  // Lager ist ein Modul: ohne bleibt der Artikel- und Leistungsstamm für Belege
+  const inventory = data.settings.modules.inventory;
   const [editing, setEditing] = useState<Material | null>(null);
   const [booking, setBooking] = useState<Material | null>(null);
   const [q, setQ] = useState('');
@@ -36,13 +38,14 @@ export default function MaterialPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Material & Lager" description="Artikel, Leistungen, Preise und Lagerbestände. Rechnungen buchen verbrauchtes Material automatisch ab."
+      <PageHeader title={inventory ? 'Material & Lager' : 'Artikel & Leistungen'} description={inventory ? 'Artikel, Leistungen, Preise und Lagerbestände. Rechnungen buchen verbrauchtes Material automatisch ab.' : 'Ihre Produkte und Leistungen mit Preisen – mit einem Klick in Angeboten und Rechnungen. Das Lager lässt sich unter Einstellungen → Module einschalten.'}
         actions={<>
-          <Link className="btn" href="/app/scan" onClick={(e) => { if (!can('scanner')) { e.preventDefault(); requireFeature('scanner'); } }}>{can('scanner') ? <ScanLine size={16} /> : <Lock size={14} className="btn-lock" />} Scanner</Link>
+          {inventory ? <Link className="btn" href="/app/scan" onClick={(e) => { if (!can('scanner')) { e.preventDefault(); requireFeature('scanner'); } }}>{can('scanner') ? <ScanLine size={16} /> : <Lock size={14} className="btn-lock" />} Scanner</Link> : null}
           <button className="btn btn-primary" onClick={() => setEditing(emptyMaterial(vat))}><Plus size={16} /> Neuer Artikel</button>
         </>} />
       <QuotaBar kind="material" />
 
+      {inventory ? <>
       <div className="stats stats-3">
         <StatCard label="Artikel" value={String(data.materials.length)} sub={`${new Set(data.materials.map((m) => m.category).filter(Boolean)).size} Kategorien`} />
         <StatCard label="Lagerwert (EK)" value={money(stockValue)} sub="zu Einkaufspreisen" />
@@ -50,36 +53,37 @@ export default function MaterialPage() {
       </div>
 
       <Segmented value={view} options={[['items', `Artikel (${data.materials.length})`], ['locations', `Lagerplätze & QR (${data.locations.length})`]]} onChange={setView} />
+      </> : null}
 
-      {view === 'locations' ? <section className="card"><LocationsPanel /></section> : (
+      {inventory && view === 'locations' ? <section className="card"><LocationsPanel /></section> : (
       <section className="card">
         {data.materials.length ? (
           <>
             <div className="toolbar">
-              <Segmented value={filter} options={[['all', 'Alle'], ['low', 'Nachbestellen']]} onChange={setFilter} />
-              {data.locations.length ? (
+              {inventory ? <Segmented value={filter} options={[['all', 'Alle'], ['low', 'Nachbestellen']]} onChange={setFilter} /> : null}
+              {inventory && data.locations.length ? (
                 <select className="select-inline" value={locationFilter} onChange={(e) => setLocationFilter(e.target.value)} aria-label="Lagerplatz">
                   <option value="">Alle Lagerplätze</option>
                   {data.locations.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}
                 </select>
               ) : null}
-              <button className="btn" disabled={busy || !list.length} onClick={() => requireFeature('scanner') && print({ materials: list }, 'Etiketten Artikel.pdf')}><QrCode size={16} /> Etiketten</button>
+              {inventory ? <button className="btn" disabled={busy || !list.length} onClick={() => requireFeature('scanner') && print({ materials: list }, 'Etiketten Artikel.pdf')}><QrCode size={16} /> Etiketten</button> : null}
               <label className="search"><Search size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Artikel suchen…" /></label>
             </div>
             <div className="table">
-              <div className="tr th tr-mat"><span>Artikel</span><span className="td-num">Bestand</span><span className="td-num hide-sm">EK</span><span className="td-num hide-sm">VK</span><span className="td-num hide-sm">Aufschlag</span><span /></div>
+              <div className="tr th tr-mat"><span>Artikel</span><span className="td-num">{inventory ? 'Bestand' : 'Einheit'}</span><span className="td-num hide-sm">EK</span><span className="td-num hide-sm">VK</span><span className="td-num hide-sm">Aufschlag</span><span /></div>
               {list.map((m) => (
                 <div key={m.id} className="tr tr-mat" onClick={() => setEditing(m)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setEditing(m)}>
                   <span className="td-main"><span className="avatar avatar-sq"><Boxes size={15} /></span><span><strong>{m.name}</strong><small>{m.number}{m.category ? ` · ${m.category}` : ''}{locationCode(m.locationId) ? <> · <MapPin size={11} className="inline-icon" /> {locationCode(m.locationId)}</> : null}</small></span></span>
                   <span className="td-num">
-                    {qty(m.stock)} {m.unit}
-                    {low(m) ? <><br /><Badge tone="warning">Min. {qty(m.minStock)}</Badge></> : null}
+                    {inventory ? `${qty(m.stock)} ${m.unit}` : m.unit}
+                    {inventory && low(m) ? <><br /><Badge tone="warning">Min. {qty(m.minStock)}</Badge></> : null}
                   </span>
                   <span className="td-num td-muted hide-sm">{money(m.purchasePrice)}</span>
                   <span className="td-num hide-sm">{money(m.salePrice)}</span>
                   <span className="td-num td-muted hide-sm">{m.purchasePrice ? `${Math.round(((m.salePrice - m.purchasePrice) / m.purchasePrice) * 100)} %` : '–'}</span>
                   <span className="row-actions" onClick={(e) => e.stopPropagation()}>
-                    <button className="btn btn-small" onClick={() => setBooking(m)}>Buchen</button>
+                    {inventory ? <button className="btn btn-small" onClick={() => setBooking(m)}>Buchen</button> : null}
                     <button className="icon-btn hide-sm" title="Bearbeiten" onClick={() => setEditing(m)}><Pencil size={16} /></button>
                     <button className="icon-btn danger hide-sm" title="Löschen" onClick={() => confirm(`${m.name} löschen?`) && deleteMaterial(m.id)}><Trash2 size={16} /></button>
                   </span>
@@ -103,6 +107,7 @@ export default function MaterialPage() {
 
 function MaterialModal({ material, onClose }: { material: Material; onClose: () => void }) {
   const { saveMaterial, data } = useStore();
+  const inventory = data.settings.modules.inventory;
   const [m, setM] = useState(material);
   const [markup, setMarkup] = useState(material.purchasePrice ? Math.round(((material.salePrice - material.purchasePrice) / material.purchasePrice) * 100) : 0);
   const isNew = !material.id;
@@ -126,12 +131,12 @@ function MaterialModal({ material, onClose }: { material: Material; onClose: () 
           <input list="mat-categories" value={m.category} onChange={(e) => setM({ ...m, category: e.target.value })} />
           <datalist id="mat-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
         </Field>
-        <Field label="Lagerplatz">
+        {inventory ? <Field label="Lagerplatz">
           <select value={m.locationId} onChange={(e) => setM({ ...m, locationId: e.target.value })}>
             <option value="">– ohne –</option>
             {data.locations.map((l) => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}
           </select>
-        </Field>
+        </Field> : null}
         <Field label="Einheit">
           <select value={m.unit} onChange={(e) => setM({ ...m, unit: e.target.value })}>{[...new Set([m.unit, ...UNITS])].map((u) => <option key={u}>{u}</option>)}</select>
         </Field>
@@ -141,12 +146,12 @@ function MaterialModal({ material, onClose }: { material: Material; onClose: () 
         <Field label="Einkaufspreis (netto)"><NumberInput value={m.purchasePrice} suffix={currencySymbol()} onChange={(v) => setM({ ...m, purchasePrice: v, salePrice: markup ? round2(v * (1 + markup / 100)) : m.salePrice })} /></Field>
         <Field label="Aufschlag"><NumberInput value={markup} suffix="%" onChange={(v) => { setMarkup(v); setM({ ...m, salePrice: round2(m.purchasePrice * (1 + v / 100)) }); }} /></Field>
         <Field label="Verkaufspreis (netto)"><NumberInput value={m.salePrice} suffix={currencySymbol()} onChange={(v) => { setM({ ...m, salePrice: v }); setMarkup(m.purchasePrice ? Math.round(((v - m.purchasePrice) / m.purchasePrice) * 100) : 0); }} /></Field>
-        {isNew ? <Field label="Anfangsbestand"><NumberInput value={m.stock} onChange={(v) => setM({ ...m, stock: v })} /></Field> : null}
-        <Field label="Mindestbestand" hint="0 = keine Warnung"><NumberInput value={m.minStock} onChange={(v) => setM({ ...m, minStock: v })} min={0} /></Field>
+        {isNew && inventory ? <Field label="Anfangsbestand"><NumberInput value={m.stock} onChange={(v) => setM({ ...m, stock: v })} /></Field> : null}
+        {inventory ? <Field label="Mindestbestand" hint="0 = keine Warnung"><NumberInput value={m.minStock} onChange={(v) => setM({ ...m, minStock: v })} min={0} /></Field> : null}
         <Field label="Beschreibung (erscheint auf Belegen)" span={3}><textarea rows={2} value={m.description} onChange={(e) => setM({ ...m, description: e.target.value })} /></Field>
         <button type="submit" hidden />
       </form>
-      {!isNew ? (
+      {!isNew && inventory ? (
         <div className="movements">
           <h3>Lagerbewegungen · Bestand {qty(material.stock)} {material.unit}</h3>
           {material.movements.length ? (

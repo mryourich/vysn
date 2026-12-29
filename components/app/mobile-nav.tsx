@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import {
-  ArrowDownLeft, ArrowUpRight, Boxes, ChevronRight, ClipboardCheck, ShoppingCart, Truck, FileText, LayoutDashboard, Menu, Plus, ReceiptText, ScanLine, UserPlus, X,
+  ArrowDownLeft, ArrowUpRight, Boxes, ChevronRight, ClipboardCheck, ShoppingCart, Truck, FileText, LayoutDashboard, Menu, Plus, ReceiptText, ScanLine, Users, UserPlus, X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { DocKind } from '../../lib/types';
@@ -25,7 +25,8 @@ type Sheet = 'create' | 'profile' | null;
 export function MobileNav({ open, onOpen, onMenu, menuOpen }: { open: Sheet; onOpen: (s: Sheet) => void; onMenu: () => void; menuOpen: boolean }) {
   const pathname = usePathname() || '/app';
   const close = () => onOpen(null);
-  const { can, requireFeature } = useStore();
+  const { can, requireFeature, data } = useStore();
+  const inventory = data.settings.modules.inventory;
   /** Gesperrte Funktion: Klick öffnet „Jetzt upgraden“ statt der Seite. */
   const guard = (href: string) => (e: React.MouseEvent) => {
     const f = featureForPath(href);
@@ -56,7 +57,7 @@ export function MobileNav({ open, onOpen, onMenu, menuOpen }: { open: Sheet; onO
         <button className={`tab-create${open === 'create' ? ' open' : ''}`} onClick={() => onOpen(open === 'create' ? null : 'create')} aria-label="Neu erstellen" aria-expanded={open === 'create'}>
           <span><Plus size={24} strokeWidth={2.2} /></span>
         </button>
-        {tab('/app/scan', 'Scannen', ScanLine)}
+        {inventory ? tab('/app/scan', 'Scannen', ScanLine) : tab('/app/kunden', 'Kunden', Users)}
         <button className={menuOpen ? 'active' : ''} onClick={() => { onOpen(null); onMenu(); }} aria-expanded={menuOpen}>
           <Menu size={21} strokeWidth={1.8} /><span>Menü</span>
         </button>
@@ -81,7 +82,7 @@ export function MobileNav({ open, onOpen, onMenu, menuOpen }: { open: Sheet; onO
 type Action = { key: string; label: string; hint: string; icon: LucideIcon; tone: string; run: () => void };
 
 function CreateSheet({ pathname, onClose, guard }: { pathname: string; onClose: () => void; guard: (href: string) => (e: React.MouseEvent) => void }) {
-  const { createDoc } = useStore();
+  const { createDoc, data } = useStore();
   const router = useRouter();
 
   const doc = async (kind: DocKind) => {
@@ -122,9 +123,11 @@ function CreateSheet({ pathname, onClose, guard }: { pathname: string; onClose: 
           </button>
         ))}
       </div>
-      <Link href="/app/scan" className="create-scan" onClick={(e) => { guard('/app/scan')(e); if (!e.defaultPrevented) onClose(); }}>
-        <ScanLine size={18} /><span><strong>Lager buchen</strong><small>QR-Code am Regal scannen und ein- oder auslagern</small></span><ChevronRight size={16} />
-      </Link>
+      {data.settings.modules.inventory ? (
+        <Link href="/app/scan" className="create-scan" onClick={(e) => { guard('/app/scan')(e); if (!e.defaultPrevented) onClose(); }}>
+          <ScanLine size={18} /><span><strong>Lager buchen</strong><small>QR-Code am Regal scannen und ein- oder auslagern</small></span><ChevronRight size={16} />
+        </Link>
+      ) : null}
     </>
   );
 }

@@ -8,16 +8,16 @@ const display = Sora({ subsets: ['latin'], variable: '--font-display-face', disp
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: 'VYSNER One – Angebote, Rechnungen & Zahlen für kleine Unternehmen',
-  description: 'Angebote und Rechnungen mit einmaligen und monatlichen Kosten, eigenes Design, Material und Lager, Ausgaben und GuV – im Browser und als App. Kostenlos starten.',
-  keywords: ['Rechnungsprogramm', 'Angebote schreiben', 'Rechnungen schreiben', 'Handwerkersoftware', 'Lagerverwaltung', 'Kleinunternehmer', 'Österreich', 'Schweiz', 'DATEV'],
+  title: 'VYSNER One – Rechnungen, Buchhaltung & BMD/RZL-Export für Österreich',
+  description: 'Angebote, Rechnungen, Ausgaben, UVA und E/A-Rechnung für österreichische Betriebe jeder Branche und Rechtsform – mit Export für BMD und RZL. Im Browser und als App. Kostenlos starten.',
+  keywords: ['Rechnungsprogramm', 'Angebote schreiben', 'Rechnungen schreiben', 'Rechnungsprogramm Österreich', 'BMD Export', 'RZL Export', 'DATEV Alternative Österreich', 'UVA', 'Einnahmen-Ausgaben-Rechnung', 'Kleinunternehmer', 'Lagerverwaltung'],
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
-    locale: 'de_DE',
+    locale: 'de_AT',
     siteName: 'VYSNER One',
-    title: 'VYSNER One – Angebote, Rechnungen & Zahlen für kleine Unternehmen',
-    description: 'Angebote, Rechnungen mit monatlichen Kosten, Material, Ausgaben und GuV in einer Software – im Browser und als App.',
+    title: 'VYSNER One – Rechnungen, Buchhaltung & BMD/RZL-Export für Österreich',
+    description: 'Angebote, Rechnungen, Ausgaben, UVA und E/A-Rechnung mit Export für BMD und RZL – für österreichische Betriebe jeder Branche.',
     images: ['/og.png'],
   },
 };

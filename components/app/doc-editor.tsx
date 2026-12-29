@@ -405,6 +405,7 @@ function Editor({ doc }: { doc: SalesDoc }) {
 
 function MaterialPicker({ onClose, onPick, purchase }: { onClose: () => void; onPick: (m: Material) => void; purchase?: boolean }) {
   const { data } = useStore();
+  const inventory = data.settings.modules.inventory;
   const [q, setQ] = useState('');
   const list = useMemo(() => {
     const s = q.toLowerCase();
@@ -415,14 +416,14 @@ function MaterialPicker({ onClose, onPick, purchase }: { onClose: () => void; on
     first?.focus();
   }, []);
   return (
-    <Modal title="Material & Leistungen" onClose={onClose} wide>
+    <Modal title={inventory ? "Material & Leistungen" : "Artikel & Leistungen"} onClose={onClose} wide>
       <label className="search picker-search"><Search size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Suchen nach Name, Nummer, Kategorie…" /></label>
       {list.length ? (
         <div className="picker-list">
           {list.map((m) => (
             <button key={m.id} className="picker-row" onClick={() => onPick(m)}>
               <span><strong>{m.name}</strong><small>{m.number}{m.category ? ` · ${m.category}` : ''}</small></span>
-              <span className={`td-muted${m.minStock > 0 && m.stock <= m.minStock ? ' text-warning' : ''}`}>{qty(m.stock)} {m.unit}</span>
+              {inventory ? <span className={`td-muted${m.minStock > 0 && m.stock <= m.minStock ? ' text-warning' : ''}`}>{qty(m.stock)} {m.unit}</span> : <span className="td-muted">{m.unit}</span>}
               <span className="td-num">{money(purchase ? m.purchasePrice : m.salePrice)}<small> / {m.unit}</small></span>
             </button>
           ))}

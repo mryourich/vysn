@@ -61,7 +61,7 @@ function Expenses() {
 
   return (
     <div className="page">
-      <PageHeader title="Einnahmen & Ausgaben" description="Belege, Kosten und Einnahmen ohne Rechnung erfassen – alles fließt automatisch in GuV, Steuer und DATEV-Export."
+      <PageHeader title="Einnahmen & Ausgaben" description="Belege, Kosten und Einnahmen ohne Rechnung erfassen – alles fließt automatisch in Auswertung, Umsatzsteuer und BMD/RZL-Export."
         actions={<>
           <button className="btn" onClick={() => setEditing(blank(defaultVat, 'income'))}><ArrowDownLeft size={16} /> Einnahme</button>
           <button className="btn btn-primary" onClick={() => setEditing(blank(defaultVat))}><Plus size={16} /> Ausgabe erfassen</button>

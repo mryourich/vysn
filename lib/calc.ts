@@ -146,6 +146,8 @@ export function revenueDate(doc: SalesDoc, basis: Basis) {
 }
 
 const COST_OF_SALES = ['Material & Waren', 'Fremdleistungen'];
+/** Anschaffungen über der GWG-Grenze sind kein sofortiger Aufwand (Abschreibung über die Nutzungsdauer). */
+export const INVESTMENT_CATEGORY = 'Anlagen & Investitionen';
 /** Einnahme-Kategorien, die als Umsatzerlöse zählen; alle anderen sind sonstige Erträge. */
 export const REVENUE_INCOME = ['Umsatz ohne Rechnung', 'Barverkauf'];
 
@@ -162,6 +164,8 @@ export type ProfitLoss = {
   operating: { category: string; amount: number }[];
   operatingTotal: number;
   result: number;
+  /** Anlagen/Investitionen im Zeitraum – nicht im Ergebnis, die Abschreibung ermittelt die Steuerberatung */
+  investments: number;
   inputVat: number;
   vatPayable: number;
   margin: number;
@@ -183,6 +187,7 @@ export function profitLoss(data: Data, period: Period, basis: Basis): ProfitLoss
   const byCategory = new Map<string, number>();
   const incomeByCategory = new Map<string, number>();
   let inputVat = 0;
+  let investments = 0;
   for (const e of data.expenses) {
     if (e.date < period.from || e.date > period.to) continue;
     if (e.kind === 'income') {
@@ -195,8 +200,9 @@ export function profitLoss(data: Data, period: Period, basis: Basis): ProfitLoss
     }
     // Kleinunternehmer können keine Vorsteuer ziehen: Aufwand ist dann der Bruttobetrag.
     const amount = small ? expenseGross(e) : e.net;
-    byCategory.set(e.category, (byCategory.get(e.category) || 0) + amount);
     if (!small) inputVat += expenseVat(e);
+    if (e.category === INVESTMENT_CATEGORY) { investments += amount; continue; }
+    byCategory.set(e.category, (byCategory.get(e.category) || 0) + amount);
   }
   const rows = [...byCategory.entries()].map(([category, amount]) => ({ category, amount: round2(amount) }));
   const costOfSales = rows.filter((r) => COST_OF_SALES.includes(r.category)).sort((a, b) => b.amount - a.amount);
@@ -220,6 +226,7 @@ export function profitLoss(data: Data, period: Period, basis: Basis): ProfitLoss
     operating,
     operatingTotal,
     result,
+    investments: round2(investments),
     inputVat: round2(inputVat),
     vatPayable: round2(outputVat - inputVat),
     margin: revenue ? result / revenue : 0,
@@ -238,6 +245,7 @@ export function monthlySeries(data: Data, year: number, basis: Basis) {
   for (const e of data.expenses) {
     if (!e.date.startsWith(String(year))) continue;
     const amount = small ? expenseGross(e) : e.net;
+    if (e.kind !== 'income' && e.category === INVESTMENT_CATEGORY) continue;
     if (e.kind === 'income') rows[Number(e.date.slice(5, 7)) - 1].revenue += amount;
     else rows[Number(e.date.slice(5, 7)) - 1].expenses += amount;
   }

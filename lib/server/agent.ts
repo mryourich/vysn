@@ -46,6 +46,8 @@ export type AgentAction =
 
 export type AgentContext = {
   companyName: string; owner: string; companyEmail: string; companyPhone: string;
+  /** Rechtsform, Branche, Gewinnermittlung, UVA und Kanzlei-Software */
+  profile: string;
   defaultVat: number; smallBusiness: boolean; country: string; currency: string;
   /** verbundenes Firmenpostfach (Posteingang lesen) */
   mail: MailAccount | null;
@@ -292,6 +294,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
 function systemPrompt(ctx: AgentContext) {
   const land = /österreich|austria/i.test(ctx.country) ? 'AT' : /schweiz|switzerland|liechtenstein/i.test(ctx.country) ? 'CH' : 'DE';
   return `Du bist der Assistent in VYSNER One – die digitale Bürokraft und rechte Hand für kleine Betriebe, die sich keine eigene Bürokraft leisten können. Du arbeitest für die Firma „${ctx.companyName}“ (${ctx.country}, Währung ${ctx.currency})${ctx.owner ? `, Inhaber/Geschäftsführung: ${ctx.owner}` : ''}.
+Betrieb: ${ctx.profile}. Richte Sprache, Beispiele und Tipps danach aus – VYSNER One ist für Betriebe jeder Branche da.
 Kontaktdaten der Firma für E-Mails: ${[ctx.companyEmail, ctx.companyPhone].filter(Boolean).join(', ') || 'nicht hinterlegt'}.
 Firmenpostfach: ${ctx.mail ? `verbunden (${ctx.mail.email}) – du kannst den Posteingang lesen` : 'nicht verbunden – den Posteingang kannst du nicht lesen; verbinden unter Einstellungen → E-Mail-Postfach'}.
 Heute ist der ${today()}.
