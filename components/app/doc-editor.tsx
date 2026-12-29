@@ -22,6 +22,8 @@ import { fillMail, mailStatus } from '../../lib/mail';
 import { SendDialog, useSendDocument } from './send-dialog';
 import { Badge, Field, Modal, NumberInput, VatSelect } from './ui';
 import { TAX_CASES, isTaxFreeCase, suggestTaxCase, taxCaseOf } from '../../lib/taxcases';
+import { RECURRENCE_LABEL, newRecurrence } from '../../lib/recurring';
+import { DunningCard } from './dunning-card';
 
 export function DocEditor() {
   const params = useSearchParams();
@@ -288,6 +290,9 @@ function Editor({ doc }: { doc: SalesDoc }) {
             </div>
           </fieldset>
 
+          {isInvoice ? <DunningCard doc={doc} /> : null}
+          {isInvoice && doc.status !== 'cancelled' ? <RecurrenceCard doc={doc} onSave={(recurrence) => saveDoc({ ...doc, recurrence })} /> : null}
+
           <fieldset disabled={locked} className="card">
             <div className="card-head">
               <div><h2>Positionen</h2><p>{doc.items.length} {doc.items.length === 1 ? 'Position' : 'Positionen'}</p></div>
@@ -486,5 +491,31 @@ function FinalizeDialog({ title, note, email, mailLock, preselect, busy, onClose
       </label>
       {send ? <Field label="An"><input type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="kunde@beispiel.de" autoFocus={!to} /></Field> : null}
     </Modal>
+  );
+}
+
+/** Serienrechnung: diese Rechnung als Vorlage regelmäßig neu erstellen (auch bei festgeschriebenen Rechnungen änderbar) */
+function RecurrenceCard({ doc, onSave }: { doc: SalesDoc; onSave: (r: SalesDoc['recurrence']) => void }) {
+  const r = doc.recurrence;
+  const { data } = useStore();
+  const fromSeries = doc.sourceId ? data.documents.find((d) => d.id === doc.sourceId && d.recurrence) : undefined;
+  return (
+    <section className="card">
+      <div className="card-head"><div><h2>Serienrechnung</h2><p>{r?.active ? `Wird ${RECURRENCE_LABEL[r.interval]} neu erstellt – nächste am ${formatDate(r.next)}` : 'Für Wartung, Miete, Betreuung oder Abos: automatisch jeden Monat, jedes Quartal oder Jahr als Entwurf'}</p></div></div>
+      {fromSeries ? <p className="muted small mb">Erstellt aus der Serie von <Link className="link" href={docEditPath(fromSeries)}>{fromSeries.number}</Link>.</p> : null}
+      <label className="check"><input type="checkbox" checked={!!r?.active} onChange={(e) => onSave(e.target.checked ? (r ? { ...r, active: true } : newRecurrence(doc.date)) : r ? { ...r, active: false } : null)} /><span>Regelmäßig neu erstellen</span></label>
+      {r?.active ? (
+        <div className="form-grid mt">
+          <Field label="Rhythmus">
+            <select value={r.interval} onChange={(e) => onSave({ ...r, interval: e.target.value as typeof r.interval })}>
+              {Object.entries(RECURRENCE_LABEL).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+            </select>
+          </Field>
+          <Field label="Nächste Rechnung am"><input type="date" value={r.next} onChange={(e) => e.target.value && onSave({ ...r, next: e.target.value })} /></Field>
+          <Field label="Letzte Rechnung bis (optional)"><input type="date" value={r.until || ''} onChange={(e) => onSave({ ...r, until: e.target.value || undefined })} /></Field>
+        </div>
+      ) : null}
+      {r?.active ? <p className="muted small mt">Die neue Rechnung entsteht als Entwurf mit eigener Nummer, Leistungszeitraum und Zahlungsziel – Sie prüfen und versenden sie wie gewohnt.</p> : null}
+    </section>
   );
 }

@@ -9,7 +9,7 @@ const path = require('path');
 const root = path.resolve(__dirname, '..', '..', 'lib');
 const out = path.resolve(__dirname, '..', 'src', 'shared');
 const FILES = [
-  'types.ts', 'calc.ts', 'docs.ts', 'defaults.ts', 'plans.ts', 'tax.ts', 'accounting.ts', 'taxcases.ts',
+  'types.ts', 'calc.ts', 'docs.ts', 'defaults.ts', 'plans.ts', 'tax.ts', 'accounting.ts', 'taxcases.ts', 'epc.ts',
   'db/mappers.ts', 'db/ops.ts', 'db/adapter.ts', 'db/supabase.ts',
 ];
 

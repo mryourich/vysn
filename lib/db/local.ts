@@ -30,6 +30,7 @@ export function migrate(raw: unknown): Data {
       modules: { inventory: true, ...(d.settings?.modules || {}) },
       email: { ...defaultSettings().email, ...(d.settings?.email || {}) },
       numbers: { prefixes: { ...(d.settings?.numbers?.prefixes || {}) } },
+      dunning: { ...defaultSettings().dunning, ...(d.settings?.dunning || {}) },
       legal: d.settings?.legal,
     },
     counters: { ...base.counters, ...(d.counters || {}) },

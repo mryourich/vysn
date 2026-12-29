@@ -5,7 +5,7 @@ import { Download, FileSpreadsheet } from 'lucide-react';
 import { MONTHS_LONG, money, monthlySeries, periodFor, profitLoss } from '../../../lib/calc';
 import type { Basis } from '../../../lib/calc';
 import { useStore } from '../../../lib/store';
-import { accountingView } from '../../../lib/accounting';
+import { accountingView, taxReserve } from '../../../lib/accounting';
 import { taxProfile } from '../../../lib/tax';
 import { RevenueChart } from '../../../components/app/bar-chart';
 import { downloadPdf } from '../../../components/pdf/export';
@@ -32,6 +32,7 @@ export default function ProfitLossPage() {
   const [busy, setBusy] = useState(false);
 
   const period = periodFor(year, mode === 'month' ? month : mode);
+  const reserve = taxReserve(data, year);
   const pl = profitLoss(data, period, basis);
   const series = monthlySeries(data, year, basis);
   const basisLabel = basis === 'cash' ? 'Ist-Prinzip (Zahlungseingang)' : 'Soll-Prinzip (Rechnungsdatum)';
@@ -129,6 +130,26 @@ export default function ProfitLossPage() {
           </div>
         </section>
       </div>
+
+      {reserve.kind !== 'none' && reserve.total > 0 ? (
+        <section className="card reserve-card">
+          <div className="card-head"><div><h2>Rücklage für Steuern{reserve.kind === 'koest' ? '' : ' und SVS'} {year}</h2><p>Schätzung auf Basis des bisherigen Ergebnisses ({money(reserve.profit)})</p></div><strong className="reserve-total">{money(reserve.total)}</strong></div>
+          <div className="pl">
+            {reserve.kind === 'koest' ? (
+              <Line label="Körperschaftsteuer (23 %, mindestens 500 €)" value={reserve.incomeTax} />
+            ) : (
+              <>
+                <Line label="SVS-Beiträge für das Jahr (Pension, Kranken, Vorsorge, Unfall)" value={reserve.svsTotal} />
+                <Line label="davon bereits bezahlt (Ausgaben „Sozialversicherung (SVS)“)" value={reserve.svsPaid} indent minus />
+                <Line label="SVS-Nachzahlung" value={reserve.svsOpen} />
+                <Line label="Einkommensteuer (nach Gewinnfreibetrag)" value={reserve.incomeTax} />
+              </>
+            )}
+            <Line label="Empfohlene Rücklage" value={reserve.total} strong />
+          </div>
+          <p className="muted small pad-s">Grobe Schätzung ohne Vorauszahlungen, andere Einkünfte, Absetzbeträge und weitere Freibeträge{reserve.kind === 'partners' ? ' – bei OG/KG je Gesellschafter nach Gewinnanteil' : ''}. Legen Sie den Betrag am besten auf ein eigenes Konto und stimmen Sie die Höhe mit Ihrer Steuerberatung ab.</p>
+        </section>
+      ) : null}
 
       <section className="card">
         <div className="card-head"><div><h2>Monatsverlauf {year}</h2><p>{basisLabel}</p></div></div>

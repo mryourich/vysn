@@ -457,3 +457,69 @@ export function cashRegisterStatus(data: Data, year: number) {
   const required = total > RKSV_TOTAL_LIMIT && cash > RKSV_CASH_LIMIT;
   return { cash: round2(cash), total, required, near: !required && cash > RKSV_CASH_LIMIT * 0.7 };
 }
+
+// ---------------------------------------------------------------- Rücklage für Steuern und SVS (Schätzung)
+
+/** Einkommensteuertarif (§ 33 EStG), Grenzen ab 2026 – bei Änderung hier anpassen */
+export const INCOME_TAX_BRACKETS: [number, number][] = [
+  [13_539, 0], [21_992, 0.2], [36_458, 0.3], [70_365, 0.4], [104_859, 0.48], [1_000_000, 0.5], [Infinity, 0.55],
+];
+/** Grundfreibetrag des Gewinnfreibetrags: 15 % von höchstens 33.000 € Gewinn */
+export const GFB_RATE = 0.15;
+export const GFB_LIMIT = 33_000;
+/** SVS (GSVG): Pension 18,5 %, Kranken 6,8 %, Selbständigenvorsorge 1,53 % – Höchstbeitragsgrundlage im Jahr */
+export const SVS_RATE = 0.185 + 0.068 + 0.0153;
+export const SVS_MAX_BASE = 92_640;
+export const SVS_ACCIDENT_YEAR = 12 * 12.32;
+export const KOEST_RATE = 0.23;
+export const KOEST_MIN = 500;
+const SVS_CATEGORY = 'Sozialversicherung (SVS)';
+
+export function incomeTax(taxable: number) {
+  let tax = 0;
+  let lower = 0;
+  for (const [upper, rate] of INCOME_TAX_BRACKETS) {
+    if (taxable <= lower) break;
+    tax += (Math.min(taxable, upper) - lower) * rate;
+    lower = upper;
+  }
+  return round2(Math.max(0, tax));
+}
+
+export type TaxReserve = {
+  kind: 'est' | 'koest' | 'partners' | 'none';
+  profit: number;
+  svsTotal: number;
+  svsPaid: number;
+  svsOpen: number;
+  incomeTax: number;
+  /** empfohlene Rücklage: offene SVS + Einkommen- bzw. Körperschaftsteuer */
+  total: number;
+};
+
+/**
+ * Grobe Schätzung, wie viel für Steuern und Sozialversicherung zurückgelegt werden sollte –
+ * auf Basis des bisherigen Ergebnisses im Jahr. Ersetzt keine Berechnung der Steuerberatung:
+ * Vorauszahlungen, andere Einkünfte, Absetzbeträge und Freibeträge sind nicht berücksichtigt.
+ */
+export function taxReserve(data: Data, year: number): TaxReserve {
+  const settings = normalizeAccounting(data.settings.accounting, !!data.company?.smallBusiness);
+  const view = accountingView(data.company, settings);
+  const profit = profitLoss(data, periodFor(year, 'year'), view.basis).result;
+  const empty: TaxReserve = { kind: 'none', profit, svsTotal: 0, svsPaid: 0, svsOpen: 0, incomeTax: 0, total: 0 };
+  if (view.legalForm === 'verein' || view.legalForm === 'other') return empty;
+  if (isCorporation(view.legalForm)) {
+    const tax = profit > 0 ? round2(Math.max(KOEST_MIN, profit * KOEST_RATE)) : KOEST_MIN;
+    return { ...empty, kind: 'koest', incomeTax: tax, total: tax };
+  }
+  // Einzelunternehmen (und als Näherung je Gesellschafter bei OG/KG)
+  const svsPaid = round2(data.expenses.filter((e) => e.kind === 'expense' && e.category === SVS_CATEGORY && e.date.startsWith(String(year))).reduce((s, e) => s + e.net, 0));
+  const base = Math.min(Math.max(0, profit + svsPaid), SVS_MAX_BASE);
+  const svsTotal = profit > 0 ? round2(base * SVS_RATE + SVS_ACCIDENT_YEAR) : 0;
+  const svsOpen = round2(Math.max(0, svsTotal - svsPaid));
+  // Die SVS-Nachzahlung mindert den Gewinn, der Gewinnfreibetrag ebenso
+  const afterSvs = Math.max(0, profit - svsOpen);
+  const taxable = afterSvs - Math.min(afterSvs, GFB_LIMIT) * GFB_RATE;
+  const tax = incomeTax(taxable);
+  return { kind: view.legalForm === 'eu' ? 'est' : 'partners', profit, svsTotal, svsPaid, svsOpen, incomeTax: tax, total: round2(svsOpen + tax) };
+}

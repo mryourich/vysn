@@ -173,7 +173,26 @@ export type SalesDoc = {
   /** Letzter E-Mail-Versand */
   sentAt: string;
   sentTo: string;
+  /** Serienrechnung: diese Rechnung dient als Vorlage und wird regelmäßig neu erstellt (null = beendet) */
+  recurrence?: Recurrence | null;
+  /** Versendete Zahlungserinnerungen und Mahnungen */
+  reminders?: Reminder[];
 };
+
+export type Recurrence = {
+  interval: 'month' | 'quarter' | 'year';
+  /** Datum der nächsten Rechnung (ISO) */
+  next: string;
+  /** optional: letzte Rechnung bis einschließlich */
+  until?: string;
+  active: boolean;
+};
+
+export type Reminder = { level: number; date: string; fee: number; dueDate: string };
+
+/** Mahnstufen: Tage nach Fälligkeit bzw. nach Ablauf der vorigen Frist, Mahnspesen, Text; graceDays = neue Zahlungsfrist im Schreiben */
+export type DunningLevel = { label: string; days: number; fee: number; text: string };
+export type DunningSettings = { levels: DunningLevel[]; graceDays: number };
 
 export const EXPENSE_CATEGORIES = [
   'Material & Waren',
@@ -217,9 +236,13 @@ export type Expense = {
   net: number;
   vat: number;
   receiptNo: string;
+  /** Belegbild bzw. -PDF im Speicher (Pfad im Bucket „receipts“) */
+  receiptPath?: string;
 };
 
 export type InvoiceDesign = {
+  /** „Zahlen mit Code“ (EPC-QR) auf Rechnungen – fehlt = an */
+  payQr?: boolean;
   layout: 'classic' | 'modern' | 'minimal';
   accent: string;
   font: 'Helvetica' | 'Times-Roman' | 'Courier';
@@ -289,7 +312,7 @@ export type NumberSettings = { prefixes: Partial<Record<DocKind, string>> };
 /** Zustimmung zu AGB und Auftragsverarbeitungsvertrag (je Firma, mit Fassung und Zeitpunkt) */
 export type LegalAcceptance = { termsVersion: string; dpaVersion: string; acceptedAt: string };
 
-export type Settings = { accounting: AccountingSettings; modules: ModuleSettings; email: EmailSettings; numbers: NumberSettings; legal?: LegalAcceptance };
+export type Settings = { accounting: AccountingSettings; modules: ModuleSettings; email: EmailSettings; numbers: NumberSettings; dunning: DunningSettings; legal?: LegalAcceptance };
 
 /** Kurzinfo einer Firma für den Firmenwechsler */
 export type CompanySummary = { id: string; name: string; logo: string; plan: PlanId; role?: string };

@@ -60,6 +60,15 @@ export const defaultSettings = (): Settings => ({
     offerBody: 'Guten Tag,\n\nanbei erhalten Sie unser Angebot {nummer} über {betrag}. Es ist gültig bis zum {gueltig}.\n\nWir freuen uns auf Ihre Rückmeldung.\n\nMit freundlichen Grüßen\n{firma}',
   },
   numbers: { prefixes: {} },
+  dunning: {
+    // days: Tage nach Fälligkeit (1. Stufe) bzw. nach Ablauf der vorigen Frist; graceDays: neue Zahlungsfrist im Schreiben
+    graceDays: 10,
+    levels: [
+      { label: 'Zahlungserinnerung', days: 7, fee: 0, text: 'sicher ist es Ihrer Aufmerksamkeit entgangen: Die Rechnung {nummer} vom {datum} über {betrag} ist seit {faellig} fällig. Bitte überweisen Sie den offenen Betrag bis zum {neue_frist}. Sollte die Zahlung bereits erfolgt sein, betrachten Sie dieses Schreiben bitte als gegenstandslos.' },
+      { label: '1. Mahnung', days: 14, fee: 0, text: 'leider konnten wir zur Rechnung {nummer} vom {datum} über {betrag} noch keinen Zahlungseingang feststellen. Wir bitten Sie, den offenen Betrag {gesamt} bis zum {neue_frist} zu überweisen.' },
+      { label: '2. Mahnung', days: 14, fee: 10, text: 'trotz unserer Erinnerung ist die Rechnung {nummer} vom {datum} weiterhin offen. Bitte überweisen Sie den Gesamtbetrag von {gesamt} (inkl. Mahnspesen) bis spätestens {neue_frist}. Danach müssen wir die Forderung ohne weitere Ankündigung an ein Inkassobüro bzw. das Gericht übergeben.' },
+    ],
+  },
 });
 
 export const emptyData = (): Data => ({

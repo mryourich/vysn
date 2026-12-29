@@ -98,6 +98,7 @@ export function DesignEditor({ onEditCompany }: { onEditCompany?: () => void }) 
               {toggle('showPositions', 'Positionsnummern')}
               {toggle('showFooter', 'Fußzeile mit Firmen-, Bank- und Steuerdaten')}
               {toggle('showPageNumbers', 'Seitenzahlen')}
+              <label className="check"><input type="checkbox" checked={d.payQr !== false} onChange={(e) => set('payQr', e.target.checked)} /><span>„Zahlen mit Code“ auf Rechnungen (QR für Banking-Apps, braucht IBAN)</span></label>
             </div>
           </section>
 

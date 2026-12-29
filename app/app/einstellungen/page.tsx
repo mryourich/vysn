@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import {
-  Boxes, Building2, Check, Inbox, CheckCircle2, DatabaseBackup, Download, Hash, Info, Lock, Mail, Palette, Percent, RotateCcw, Sparkles, Type, Upload, XCircle,
+  BellRing, Boxes, Building2, Check, Inbox, CheckCircle2, DatabaseBackup, Download, Hash, Info, Lock, Mail, Palette, Percent, RotateCcw, Sparkles, Type, Upload, XCircle,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { today } from '../../../lib/calc';
@@ -20,14 +20,16 @@ import type { CompanySection } from '../../../components/app/company-form';
 import { DesignEditor } from '../../../components/app/design-editor';
 import { MailboxSettings } from '../../../components/app/mailbox-settings';
 import { AccountingProfile, ModuleSettingsCard } from '../../../components/app/accounting-profile';
+import { DunningSettingsCard } from '../../../components/app/dunning-settings';
 import { DocKindSelect, DocTextsFields } from '../../../components/app/doc-texts';
 import { Empty, Field, PageHeader } from '../../../components/app/ui';
 
-type SectionId = 'firma' | 'steuern' | 'nummern' | 'layout' | 'texte' | 'email' | 'postfach' | 'module' | 'daten';
+type SectionId = 'firma' | 'steuern' | 'nummern' | 'mahnwesen' | 'layout' | 'texte' | 'email' | 'postfach' | 'module' | 'daten';
 const SECTIONS: { id: SectionId; label: string; hint: string; icon: LucideIcon; feature?: Feature }[] = [
   { id: 'firma', label: 'Unternehmensdetails', hint: 'Name, Logo, Anschrift, Bank', icon: Building2 },
   { id: 'steuern', label: 'Steuern & Rechtsform', hint: 'Rechtsform, USt, Kleinunternehmer, UVA', icon: Percent },
   { id: 'nummern', label: 'Nummernkreise', hint: 'Präfixe, Zahlungsziel, Gültigkeit', icon: Hash },
+  { id: 'mahnwesen', label: 'Mahnwesen', hint: 'Mahnstufen, Fristen, Mahnspesen', icon: BellRing },
   { id: 'layout', label: 'Dokumentenlayout', hint: 'Farben, Schrift, Logo, Aufbau', icon: Palette, feature: 'design' },
   { id: 'texte', label: 'Standardtexte', hint: 'Einleitung und Schluss je Belegart', icon: Type, feature: 'design' },
   { id: 'email', label: 'E-Mail-Versand', hint: 'Versandweg und Vorlagen', icon: Mail, feature: 'email' },
@@ -77,6 +79,7 @@ function Section({ id }: { id: SectionId }) {
     case 'firma': return <CompanyCard title="Unternehmensdetails" sections={['logo', 'basics', 'contact', 'bank']} />;
     case 'steuern': return <><AccountingProfile /><CompanyCard title="Steuern" sections={['tax']} /></>;
     case 'module': return <ModuleSettingsCard />;
+    case 'mahnwesen': return <DunningSettingsCard />;
     case 'nummern': return <Numbers />;
     case 'layout': return <DesignEditor onEditCompany={() => router.push('/app/einstellungen?bereich=firma')} />;
     case 'texte': return <Texts />;

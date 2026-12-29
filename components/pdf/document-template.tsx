@@ -4,7 +4,8 @@ import { docTotals, formatDate, lineNet, money, monthlyTotals, positionLabels, q
 import { formatRate, taxProfile } from '../../lib/tax';
 import { DOC_KINDS, docTexts } from '../../lib/docs';
 import type { Company, InvoiceDesign, SalesDoc } from '../../lib/types';
-import { Img, PageFrame, PageNumber, T, V } from './primitives';
+import { Img, PageFrame, PageNumber, Qr, T, V } from './primitives';
+import { invoicePayload, qrMatrix } from '../../lib/epc';
 import type { Style } from './primitives';
 import { isTaxFreeCase, taxCaseOf } from '../../lib/taxcases';
 
@@ -36,6 +37,8 @@ const LINE = '#dcdfe3';
 export function DocumentTemplate({ company, doc, design, customerNumber }: TemplateProps) {
   const isInvoice = doc.kind === 'invoice';
   const taxFree = doc.kind !== 'order' && isTaxFreeCase(doc.recipient.taxCase);
+  // „Zahlen mit Code“ (EPC-QR) auf offenen Rechnungen mit IBAN
+  const payText = isInvoice && doc.status !== 'paid' && doc.status !== 'cancelled' && design.payQr !== false ? invoicePayload(company, doc) : null;
   const cfg = DOC_KINDS[doc.kind];
   const prices = cfg.prices;
   const defaults = docTexts(design, doc.kind);
@@ -241,6 +244,15 @@ export function DocumentTemplate({ company, doc, design, customerNumber }: Templ
       {prices && company.smallBusiness ? <T style={{ marginTop: 10, fontSize: 8.5, color: MUTED }}>{tax.smallBusinessNote}</T> : null}
       {outro ? <T wrap={false} style={{ marginTop: 18 }}>{outro}</T> : null}
       {company.owner ? <T style={{ marginTop: 4 }}>{company.owner}</T> : null}
+      {payText ? (
+        <V wrap={false} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>
+          <Qr matrix={qrMatrix(payText)} size={62} />
+          <V style={{ marginLeft: 10, width: 220 }}>
+            <T style={[bold, { fontSize: 8.6 }]}>Zahlen mit Code</T>
+            <T style={{ fontSize: 8, color: MUTED, marginTop: 2 }}>Mit der Banking-App scannen – Empfänger, Betrag und Rechnungsnummer sind ausgefüllt.</T>
+          </V>
+        </V>
+      ) : null}
       {footer}
     </PageFrame>
   );

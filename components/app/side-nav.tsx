@@ -5,8 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import {
   ArrowDownLeft, ArrowUpRight, BarChart3, BookOpen, Boxes, ChevronDown, ClipboardCheck, FileSpreadsheet, FileText, FolderOpen,
-  LayoutDashboard, Lock, Percent, PieChart, Puzzle, ReceiptText, ShoppingCart, Truck, Users,
-} from 'lucide-react';
+  LayoutDashboard, Lock, Percent, PieChart, Puzzle, ReceiptText, ShoppingCart, Truck, Users, Landmark } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { accountingView } from '../../lib/accounting';
 import type { AccountingView } from '../../lib/accounting';
@@ -36,6 +35,7 @@ export function navFor(view: AccountingView, inventory: boolean): NavEntry[] {
   { group: 'books', label: 'Buchführung', icon: BookOpen, items: [
     { href: '/app/ausgaben?art=einnahmen', label: 'Einnahmen', icon: ArrowDownLeft },
     { href: '/app/ausgaben?art=ausgaben', label: 'Ausgaben', icon: ArrowUpRight },
+    { href: '/app/bank', label: 'Bankabgleich', icon: Landmark },
   ] },
   { group: 'reports', label: 'Berichte & Steuer', icon: PieChart, items: [
     { href: '/app/guv', label: view.resultTitle, icon: BarChart3 },
