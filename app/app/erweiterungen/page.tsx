@@ -17,8 +17,8 @@ type Extension = { name: string; by: string; text: string; icon: LucideIcon; col
 );
 
 const EXTENSIONS: Extension[] = [
-  { name: 'DATEV-Export', by: 'Buchhaltung', icon: FileSpreadsheet, color: '#2b8a3e', status: 'ready', href: '/app/export', feature: 'datev', action: 'Exportieren',
-    text: 'Rechnungen, Einnahmen und Ausgaben als DATEV-Buchungsstapel (CSV) für Ihre Steuerberatung.' },
+  { name: 'BMD- & RZL-Export', by: 'Steuerberatung', icon: FileSpreadsheet, color: '#2b8a3e', status: 'ready', href: '/app/export', feature: 'taxExport', action: 'Exportieren',
+    text: 'Rechnungen, Einnahmen und Ausgaben als Buchungsdatei für BMD oder RZL – dazu Belegliste und offene Posten für Ihre Steuerberatung.' },
   { name: 'E-Mail-Versand', by: 'Versand', icon: Mail, color: '#13873e', status: 'ready', href: '/app/einstellungen?bereich=email', feature: 'email', action: 'Einrichten',
     text: 'Belege direkt aus VYSNER One mit PDF-Anhang versenden – über Ihren eigenen Mailserver (SMTP).' },
   { name: 'Lager-Scanner', by: 'Material & Lager', icon: ScanLine, color: '#7048e8', status: 'ready', href: '/app/scan', feature: 'scanner', action: 'Öffnen',

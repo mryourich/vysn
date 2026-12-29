@@ -17,6 +17,7 @@ const price = (n: number) => (n ? n.toFixed(2).replace('.', ',') : '');
 export default function MaterialScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, saveMaterial, commit } = useStore();
+  const inventory = data.settings.modules.inventory;
   const isNew = id === 'neu';
   const stored = data.materials.find((m) => m.id === id);
   const company = data.company;
@@ -53,7 +54,7 @@ export default function MaterialScreen() {
       <Stack.Screen options={{ title: isNew ? 'Neuer Artikel' : m.name || 'Artikel' }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
         <Screen>
-          {!isNew ? (
+          {!isNew && inventory ? (
             <>
               <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
                 <Stat label="Bestand" value={`${qty(live.stock)} ${live.unit}`} sub={location ? `Lagerort ${location.code}` : undefined} tone={live.minStock > 0 && live.stock <= live.minStock ? 'danger' : undefined} />
@@ -91,11 +92,11 @@ export default function MaterialScreen() {
                 <Segmented value={String(m.vat)} options={vatChoices(company, m.vat).map((r) => [String(r), formatRate(r)] as [string, string])} onChange={(v) => set({ vat: Number(v) })} />
               </>
             ) : null}
-            <View style={{ flexDirection: 'row', gap: 10 }}>
+            {inventory ? <View style={{ flexDirection: 'row', gap: 10 }}>
               {isNew ? <Field label="Anfangsbestand" value={nums.stock} onChangeText={(v) => setNums({ ...nums, stock: v })} keyboardType="decimal-pad" /> : null}
               <Field label="Mindestbestand" value={nums.min} onChangeText={(v) => setNums({ ...nums, min: v })} keyboardType="decimal-pad" />
-            </View>
-            {data.locations.length ? (
+            </View> : null}
+            {inventory && data.locations.length ? (
               <>
                 <Text style={s.label}>Lagerort</Text>
                 <Segmented value={m.locationId || '-'} options={[['-', 'Ohne'], ...data.locations.map((l) => [l.id, l.code] as [string, string])]} onChange={(v) => set({ locationId: v === '-' ? '' : v })} />
@@ -104,7 +105,7 @@ export default function MaterialScreen() {
           </Card>
           <Button title={isNew ? 'Artikel anlegen' : 'Speichern'} icon={Save} variant="primary" busy={busy} disabled={!m.name.trim()} onPress={save} />
 
-          {!isNew ? (
+          {!isNew && inventory ? (
             <>
               <H>Lagerbewegungen</H>
               <Card>

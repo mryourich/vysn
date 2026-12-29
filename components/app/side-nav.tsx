@@ -5,9 +5,11 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import {
   ArrowDownLeft, ArrowUpRight, BarChart3, BookOpen, Boxes, ChevronDown, ClipboardCheck, FileSpreadsheet, FileText, FolderOpen,
-  LayoutDashboard, Lock, PieChart, Puzzle, ReceiptText, ShoppingCart, Truck, Users,
+  LayoutDashboard, Lock, Percent, PieChart, Puzzle, ReceiptText, ShoppingCart, Truck, Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { accountingView } from '../../lib/accounting';
+import type { AccountingView } from '../../lib/accounting';
 import { featureForPath } from '../../lib/plans';
 import { useStore } from '../../lib/store';
 import { ADMIN_PATHS, isAdminRole } from '../../lib/team';
@@ -15,8 +17,12 @@ import { ADMIN_PATHS, isAdminRole } from '../../lib/team';
 type NavLinkItem = { href: string; label: string; icon: LucideIcon };
 type NavEntry = NavLinkItem | { group: string; label: string; icon: LucideIcon; items: NavLinkItem[] };
 
-/** Hauptmenü wie bei gängiger Buchhaltungssoftware: Einträge und aufklappbare Gruppen. */
-export const NAV: NavEntry[] = [
+/**
+ * Hauptmenü wie bei gängiger Buchhaltungssoftware: Einträge und aufklappbare Gruppen.
+ * Berichte und Lager richten sich nach Rechtsform bzw. eingeschalteten Modulen.
+ */
+export function navFor(view: AccountingView, inventory: boolean): NavEntry[] {
+  return [
   { href: '/app', label: 'Startseite', icon: LayoutDashboard },
   { group: 'docs', label: 'Dokumente', icon: FolderOpen, items: [
     { href: '/app/angebote', label: 'Angebote', icon: FileText },
@@ -26,17 +32,19 @@ export const NAV: NavEntry[] = [
     { href: '/app/bestellungen', label: 'Bestellungen', icon: ShoppingCart },
   ] },
   { href: '/app/kunden', label: 'Kunden', icon: Users },
-  { href: '/app/material', label: 'Material & Lager', icon: Boxes },
+  { href: '/app/material', label: inventory ? 'Material & Lager' : 'Artikel & Leistungen', icon: Boxes },
   { group: 'books', label: 'Buchführung', icon: BookOpen, items: [
     { href: '/app/ausgaben?art=einnahmen', label: 'Einnahmen', icon: ArrowDownLeft },
     { href: '/app/ausgaben?art=ausgaben', label: 'Ausgaben', icon: ArrowUpRight },
   ] },
-  { group: 'reports', label: 'Berichte', icon: PieChart, items: [
-    { href: '/app/guv', label: 'GuV & Finanzen', icon: BarChart3 },
-    { href: '/app/export', label: 'DATEV-Export', icon: FileSpreadsheet },
+  { group: 'reports', label: 'Berichte & Steuer', icon: PieChart, items: [
+    { href: '/app/guv', label: view.resultTitle, icon: BarChart3 },
+    { href: '/app/umsatzsteuer', label: view.smallBusiness ? 'Kleinunternehmergrenze' : 'Umsatzsteuer (UVA)', icon: Percent },
+    { href: '/app/export', label: 'Export für Steuerberater', icon: FileSpreadsheet },
   ] },
   { href: '/app/erweiterungen', label: 'Erweiterungen', icon: Puzzle },
-];
+  ];
+}
 
 const OPEN_KEY = 'vysn-nav-open';
 
@@ -53,7 +61,8 @@ function readOpen(): Record<string, boolean> {
 
 function Nav({ search }: { search: string }) {
   const pathname = usePathname() || '/app';
-  const { role, can, requireFeature } = useStore();
+  const { role, can, requireFeature, data } = useStore();
+  const nav = navFor(accountingView(data.company, data.settings.accounting), data.settings.modules.inventory);
   const admin = isAdminRole(role);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   useEffect(() => setOpen(readOpen()), []);
@@ -79,7 +88,7 @@ function Nav({ search }: { search: string }) {
 
   return (
     <nav className="side-nav">
-      {NAV.map((entry) => {
+      {nav.map((entry) => {
         if (!('group' in entry)) return visible(entry) ? link(entry) : null;
         const items = entry.items.filter(visible);
         if (!items.length) return null;

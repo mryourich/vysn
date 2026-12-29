@@ -1,4 +1,4 @@
-import type { Data, DocKind, Expense, LineItem, SalesDoc } from './types';
+import type { Data, Expense, LineItem, SalesDoc } from './types';
 import { DOC_KINDS } from './docs';
 
 const num = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 });
@@ -75,12 +75,6 @@ export const inTotal = (item: LineItem) => !item.variant;
 
 export const isMonthly = (item: LineItem) => item.interval === 'monthly';
 
-/**
- * Monatliche Positionen: in Angeboten, Auftragsbestätigungen usw. stehen sie getrennt von der Summe
- * (laufende Kosten); in Rechnungen werden sie für den Abrechnungszeitraum mitberechnet.
- */
-export const monthlySeparate = (kind?: DocKind) => !!kind && kind !== 'invoice';
-
 function sumItems(items: LineItem[], smallBusiness: boolean): Totals {
   const groups = new Map<number, number>();
   let net = 0;
@@ -98,10 +92,9 @@ function sumItems(items: LineItem[], smallBusiness: boolean): Totals {
   return { net, vat, gross: round2(net + vat), vatGroups };
 }
 
-/** Summe des Belegs; mit `kind` ohne die getrennt ausgewiesenen monatlichen Kosten (siehe monthlySeparate). */
-export function docTotals(items: LineItem[], smallBusiness: boolean, kind?: DocKind): Totals {
-  const sep = monthlySeparate(kind);
-  return sumItems(items.filter((i) => inTotal(i) && !(sep && isMonthly(i))), smallBusiness);
+/** Summe des Belegs – monatliche Positionen zählen mit dem ersten Monat; was danach monatlich anfällt, liefert monthlyTotals. */
+export function docTotals(items: LineItem[], smallBusiness: boolean): Totals {
+  return sumItems(items.filter(inTotal), smallBusiness);
 }
 
 /** Summe der monatlichen Positionen – null, wenn es keine gibt */
@@ -153,6 +146,8 @@ export function revenueDate(doc: SalesDoc, basis: Basis) {
 }
 
 const COST_OF_SALES = ['Material & Waren', 'Fremdleistungen'];
+/** Anschaffungen über der GWG-Grenze sind kein sofortiger Aufwand (Abschreibung über die Nutzungsdauer). */
+export const INVESTMENT_CATEGORY = 'Anlagen & Investitionen';
 /** Einnahme-Kategorien, die als Umsatzerlöse zählen; alle anderen sind sonstige Erträge. */
 export const REVENUE_INCOME = ['Umsatz ohne Rechnung', 'Barverkauf'];
 
@@ -169,6 +164,8 @@ export type ProfitLoss = {
   operating: { category: string; amount: number }[];
   operatingTotal: number;
   result: number;
+  /** Anlagen/Investitionen im Zeitraum – nicht im Ergebnis, die Abschreibung ermittelt die Steuerberatung */
+  investments: number;
   inputVat: number;
   vatPayable: number;
   margin: number;
@@ -190,6 +187,7 @@ export function profitLoss(data: Data, period: Period, basis: Basis): ProfitLoss
   const byCategory = new Map<string, number>();
   const incomeByCategory = new Map<string, number>();
   let inputVat = 0;
+  let investments = 0;
   for (const e of data.expenses) {
     if (e.date < period.from || e.date > period.to) continue;
     if (e.kind === 'income') {
@@ -202,8 +200,9 @@ export function profitLoss(data: Data, period: Period, basis: Basis): ProfitLoss
     }
     // Kleinunternehmer können keine Vorsteuer ziehen: Aufwand ist dann der Bruttobetrag.
     const amount = small ? expenseGross(e) : e.net;
-    byCategory.set(e.category, (byCategory.get(e.category) || 0) + amount);
     if (!small) inputVat += expenseVat(e);
+    if (e.category === INVESTMENT_CATEGORY) { investments += amount; continue; }
+    byCategory.set(e.category, (byCategory.get(e.category) || 0) + amount);
   }
   const rows = [...byCategory.entries()].map(([category, amount]) => ({ category, amount: round2(amount) }));
   const costOfSales = rows.filter((r) => COST_OF_SALES.includes(r.category)).sort((a, b) => b.amount - a.amount);
@@ -227,6 +226,7 @@ export function profitLoss(data: Data, period: Period, basis: Basis): ProfitLoss
     operating,
     operatingTotal,
     result,
+    investments: round2(investments),
     inputVat: round2(inputVat),
     vatPayable: round2(outputVat - inputVat),
     margin: revenue ? result / revenue : 0,
@@ -245,6 +245,7 @@ export function monthlySeries(data: Data, year: number, basis: Basis) {
   for (const e of data.expenses) {
     if (!e.date.startsWith(String(year))) continue;
     const amount = small ? expenseGross(e) : e.net;
+    if (e.kind !== 'income' && e.category === INVESTMENT_CATEGORY) continue;
     if (e.kind === 'income') rows[Number(e.date.slice(5, 7)) - 1].revenue += amount;
     else rows[Number(e.date.slice(5, 7)) - 1].expenses += amount;
   }

@@ -170,12 +170,21 @@ export const EXPENSE_CATEGORIES = [
   'Material & Waren',
   'Fremdleistungen',
   'Personal',
+  'Sozialversicherung (SVS)',
   'Miete & Nebenkosten',
   'Fahrzeug',
+  'Reisekosten',
+  'Telefon & Internet',
   'Büro & Software',
   'Versicherungen',
   'Marketing',
-  'Reisekosten',
+  'Beratung & Steuerberatung',
+  'Fortbildung',
+  'Instandhaltung',
+  'Bank & Zahlungsgebühren',
+  'Beiträge & Gebühren',
+  'Geringwertige Wirtschaftsgüter',
+  'Anlagen & Investitionen',
   'Sonstiges',
 ] as const;
 
@@ -220,17 +229,38 @@ export type InvoiceDesign = {
   texts?: Partial<Record<DocKind, { intro: string; outro: string }>>;
 };
 
-export type DatevSettings = {
-  advisorNumber: string;
+/** Rechtsform – steuert Gewinnermittlung, UVA und was VYSNER One anzeigt */
+export type LegalForm = 'eu' | 'og' | 'kg' | 'gmbh' | 'flexco' | 'ag' | 'verein' | 'other';
+
+/** Buchhaltung und Übergabe an die Steuerberatung (Österreich: BMD oder RZL) */
+/** Branche – für Vorschläge (Module, Assistent); VYSNER One passt für jede Branche */
+export type Industry = 'handwerk' | 'bau' | 'handel' | 'gastro' | 'dienstleistung' | 'beratung' | 'it' | 'kreativ' | 'gesundheit' | 'transport' | 'sonstige';
+
+export type AccountingSettings = {
+  legalForm: LegalForm;
+  industry: Industry;
+  /** Gewinnermittlung: Einnahmen-Ausgaben-Rechnung oder doppelte Buchhaltung (Bilanz) */
+  method: 'ea' | 'bilanz';
+  /** UVA-Zeitraum; 'none' = keine laufende UVA (z. B. Kleinunternehmer) */
+  vatPeriod: 'month' | 'quarter' | 'none';
+  /** Versteuerung nach vereinnahmten (ist) oder vereinbarten Entgelten (soll) */
+  vatBasis: 'ist' | 'soll';
+  /** Software der Steuerberatung */
+  software: 'bmd' | 'rzl';
+  /** Mandantennummer bei der Kanzlei (optional, steht im Dateinamen) */
   clientNumber: string;
-  chart: 'SKR03' | 'SKR04';
   fiscalYearStart: string;
-  accountLength: number;
-  /** true = je Kunde ein Debitorenkonto (10000 + Kundennummer), sonst Sammeldebitor */
+  /** true = je Kunde ein Personenkonto (Basis + Kundennummer), sonst Sammelkonto */
   debtorPerCustomer: boolean;
-  /** Kontonummern, die vom Standard abweichen (Schlüssel siehe lib/datev.ts) */
+  debtorBase: string;
+  /** Kontonummern, die vom Vorschlag abweichen (Schlüssel siehe lib/accounting.ts) */
   accounts: Record<string, string>;
+  /** Steuercodes, die vom Vorschlag abweichen (ust, vst) */
+  taxCodes: Record<string, string>;
 };
+
+/** Zuschaltbare Bereiche */
+export type ModuleSettings = { inventory: boolean };
 
 export type EmailSettings = {
   /** Rechnungen beim Festschreiben automatisch an den Kunden senden */
@@ -247,7 +277,7 @@ export type EmailSettings = {
 /** Nummernkreis-Präfixe weiterer Belegarten (Rechnung/Angebot stehen in den Firmendaten) */
 export type NumberSettings = { prefixes: Partial<Record<DocKind, string>> };
 
-export type Settings = { datev: DatevSettings; email: EmailSettings; numbers: NumberSettings };
+export type Settings = { accounting: AccountingSettings; modules: ModuleSettings; email: EmailSettings; numbers: NumberSettings };
 
 /** Kurzinfo einer Firma für den Firmenwechsler */
 export type CompanySummary = { id: string; name: string; logo: string; plan: PlanId; role?: string };

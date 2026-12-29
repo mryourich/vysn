@@ -5,6 +5,7 @@ import { Download, FileSpreadsheet } from 'lucide-react';
 import { MONTHS_LONG, money, monthlySeries, periodFor, profitLoss } from '../../../lib/calc';
 import type { Basis } from '../../../lib/calc';
 import { useStore } from '../../../lib/store';
+import { accountingView } from '../../../lib/accounting';
 import { taxProfile } from '../../../lib/tax';
 import { RevenueChart } from '../../../components/app/bar-chart';
 import { downloadPdf } from '../../../components/pdf/export';
@@ -17,6 +18,7 @@ export default function ProfitLossPage() {
   const { data, design } = useStore();
   const company = data.company!;
   const tax = taxProfile(company);
+  const view = accountingView(company, data.settings.accounting);
   const years = useMemo(() => {
     const s = new Set<string>([String(new Date().getFullYear())]);
     data.documents.forEach((d) => s.add(d.date.slice(0, 4)));
@@ -26,7 +28,7 @@ export default function ProfitLossPage() {
   const [year, setYear] = useState(new Date().getFullYear());
   const [mode, setMode] = useState<Mode>('year');
   const [month, setMonth] = useState(new Date().getMonth());
-  const [basis, setBasis] = useState<Basis>('cash');
+  const [basis, setBasis] = useState<Basis>(view.basis);
   const [busy, setBusy] = useState(false);
 
   const period = periodFor(year, mode === 'month' ? month : mode);
@@ -38,7 +40,7 @@ export default function ProfitLossPage() {
   const exportPdf = async () => {
     setBusy(true);
     try {
-      await downloadPdf(<ReportTemplate company={company} pl={pl} periodLabel={period.label} basisLabel={basisLabel} accent={design.accent} />, `GuV ${period.label}.pdf`);
+      await downloadPdf(<ReportTemplate company={company} pl={pl} periodLabel={period.label} basisLabel={basisLabel} accent={design.accent} title={view.resultTitle} />, `${view.resultShort} ${period.label}.pdf`);
     } finally {
       setBusy(false);
     }
@@ -64,10 +66,10 @@ export default function ProfitLossPage() {
 
   return (
     <div className="page">
-      <PageHeader title="GuV & Finanzen" description="Gewinn- und Verlustrechnung aus Ihren Rechnungen und Ausgaben – automatisch aktuell."
+      <PageHeader title={view.resultTitle} description={view.ea ? 'Betriebseinnahmen und -ausgaben nach Zahlungsfluss – die Grundlage Ihrer Einkommensteuererklärung, automatisch aktuell.' : 'Vorläufiges Ergebnis aus Rechnungen und Belegen. Den Jahresabschluss (Bilanz) erstellt Ihre Steuerberatung aus dem BMD/RZL-Export.'}
         actions={<>
           <button className="btn" onClick={exportCsv}><FileSpreadsheet size={16} /> CSV</button>
-          <button className="btn btn-primary" onClick={exportPdf} disabled={busy}><Download size={16} /> {busy ? 'Erstelle…' : 'GuV als PDF'}</button>
+          <button className="btn btn-primary" onClick={exportPdf} disabled={busy}><Download size={16} /> {busy ? 'Erstelle…' : 'Als PDF'}</button>
         </>} />
 
       <div className="filters">
@@ -94,7 +96,7 @@ export default function ProfitLossPage() {
 
       <div className="grid-2-1 grid-pl">
         <section className="card">
-          <div className="card-head"><div><h2>Gewinn- und Verlustrechnung</h2><p>{period.label} · {basisLabel}</p></div></div>
+          <div className="card-head"><div><h2>{view.ea ? 'Einnahmen und Ausgaben' : 'Gewinn- und Verlustrechnung (vorläufig)'}</h2><p>{period.label} · {basisLabel}</p></div></div>
           <div className="pl">
             <Line label="Umsatzerlöse" value={pl.revenue} strong />
             {pl.costOfSales.map((r) => <Line key={r.category} label={r.category} value={r.amount} indent minus />)}
@@ -105,8 +107,9 @@ export default function ProfitLossPage() {
             {pl.operating.map((r) => <Line key={r.category} label={r.category} value={r.amount} indent minus />)}
             <Line label="Betriebliche Aufwendungen" value={pl.operatingTotal} minus />
             <Line label={pl.result >= 0 ? 'Gewinn vor Steuern' : 'Verlust vor Steuern'} value={pl.result} strong />
+            {pl.investments ? <Line label="Investitionen (Anlagen) – Abschreibung durch die Steuerberatung" value={pl.investments} /> : null}
           </div>
-          <p className="muted small pad-s">Vereinfachte Auswertung für die Unternehmenssteuerung. Ersetzt nicht den Jahresabschluss durch Ihre Steuerberatung.</p>
+          <p className="muted small pad-s">Vereinfachte Auswertung für die Unternehmenssteuerung. {view.ea ? 'Abschreibungen, Privatanteile und Freibeträge ergänzt Ihre Steuerberatung.' : 'Ersetzt nicht den Jahresabschluss durch Ihre Steuerberatung.'}</p>
         </section>
 
         <section className="card">

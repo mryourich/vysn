@@ -1,3 +1,4 @@
+import { defaultAccounting, suggestAccounting } from './accounting';
 import { addDays, toISO, uid } from './calc';
 import type { Company, Customer, Data, Expense, InvoiceDesign, LineItem, Material, SalesDoc, Settings } from './types';
 
@@ -8,7 +9,7 @@ export const emptyCompany = (): Company => ({
   street: '',
   zip: '',
   city: '',
-  country: 'Deutschland',
+  country: 'Österreich',
   email: '',
   phone: '',
   website: '',
@@ -22,7 +23,7 @@ export const emptyCompany = (): Company => ({
   logo: '',
   logoRatio: 1,
   smallBusiness: false,
-  defaultVat: 19,
+  defaultVat: 20,
   paymentTermDays: 14,
   offerValidityDays: 30,
   invoicePrefix: 'RE',
@@ -47,7 +48,9 @@ export const defaultDesign = (): InvoiceDesign => ({
 });
 
 export const defaultSettings = (): Settings => ({
-  datev: { advisorNumber: '', clientNumber: '', chart: 'SKR03', fiscalYearStart: '01-01', accountLength: 4, debtorPerCustomer: false, accounts: {} },
+  accounting: defaultAccounting(),
+  // Lager ist ein Zusatzmodul – neue Firmen starten ohne
+  modules: { inventory: false },
   email: {
     autoSendInvoices: false,
     bcc: '',
@@ -74,7 +77,7 @@ export const emptyData = (): Data => ({
 });
 
 /** Neuer Kunde – Land vorbelegt mit dem Land der Firma. */
-export const emptyCustomer = (country = 'Deutschland'): Customer => ({
+export const emptyCustomer = (country = 'Österreich'): Customer => ({
   id: '',
   number: '',
   name: '',
@@ -90,7 +93,7 @@ export const emptyCustomer = (country = 'Deutschland'): Customer => ({
   createdAt: '',
 });
 
-export const emptyMaterial = (vat = 19): Material => ({
+export const emptyMaterial = (vat = 20): Material => ({
   id: '',
   number: '',
   name: '',
@@ -106,7 +109,7 @@ export const emptyMaterial = (vat = 19): Material => ({
   movements: [],
 });
 
-export const emptyItem = (vat = 19): LineItem => ({
+export const emptyItem = (vat = 20): LineItem => ({
   id: uid(),
   description: '',
   details: '',
@@ -128,27 +131,27 @@ export function demoData(): Data {
     ...emptyCompany(),
     name: 'Berger Innenausbau GmbH',
     owner: 'Jonas Berger',
-    street: 'Werkstraße 12',
-    zip: '80339',
-    city: 'München',
-    email: 'info@berger-innenausbau.de',
-    phone: '+49 89 123 456 0',
-    website: 'www.berger-innenausbau.de',
-    taxNumber: '143/123/45678',
-    vatId: 'DE123456789',
-    registerCourt: 'Amtsgericht München',
-    registerNumber: 'HRB 234567',
-    bankName: 'Stadtsparkasse München',
-    iban: 'DE89 7015 0000 0012 3456 78',
-    bic: 'SSKMDEMMXXX',
+    street: 'Industriezeile 12',
+    zip: '4020',
+    city: 'Linz',
+    email: 'office@berger-innenausbau.at',
+    phone: '+43 732 123 456',
+    website: 'www.berger-innenausbau.at',
+    taxNumber: '46 123/4567',
+    vatId: 'ATU12345678',
+    registerCourt: 'Landesgericht Linz',
+    registerNumber: 'FN 234567 a',
+    bankName: 'Sparkasse Oberösterreich',
+    iban: 'AT61 2032 0000 1234 5678',
+    bic: 'ASPKAT2LXXX',
   };
 
   const customers: [string, string, string, string, string][] = [
-    ['Hausverwaltung Lindner KG', 'Sabine Lindner', 'Leopoldstraße 88', '80802', 'München'],
-    ['Architekturbüro Weiß & Partner', 'Thomas Weiß', 'Sendlinger Str. 21', '80331', 'München'],
-    ['Familie Schneider', 'Markus Schneider', 'Am Anger 4', '82061', 'Neuried'],
-    ['Café Morgenrot', 'Lea Hoffmann', 'Gärtnerplatz 3', '80469', 'München'],
-    ['Praxis Dr. Yilmaz', 'Dr. Aylin Yilmaz', 'Rosenheimer Str. 140', '81669', 'München'],
+    ['Hausverwaltung Lindner KG', 'Sabine Lindner', 'Landstraße 88', '4020', 'Linz'],
+    ['Architekturbüro Weiß & Partner', 'Thomas Weiß', 'Promenade 21', '4020', 'Linz'],
+    ['Familie Schneider', 'Markus Schneider', 'Am Anger 4', '4060', 'Leonding'],
+    ['Café Morgenrot', 'Lea Hoffmann', 'Hauptplatz 3', '4020', 'Linz'],
+    ['Praxis Dr. Yilmaz', 'Dr. Aylin Yilmaz', 'Wiener Straße 140', '4030', 'Linz'],
   ];
   data.customers = customers.map(([name, contactPerson, street, zip, city], i) => ({
     ...emptyCustomer(),
@@ -196,10 +199,10 @@ export function demoData(): Data {
   const locationFor = ['A-01', 'A-01', 'B-01', 'A-01', 'B-01', 'B-01', 'C-01', 'C-01'];
   data.materials = data.materials.map((m, i) => ({ ...m, locationId: data.locations.find((l) => l.code === locationFor[i])!.id }));
 
-  const labour = (hours: number): LineItem => ({ id: uid(), description: 'Montagearbeiten Facharbeiter', details: '', quantity: hours, unit: 'Std.', unitPrice: 62, vat: 19, discount: 0 });
+  const labour = (hours: number): LineItem => ({ id: uid(), description: 'Montagearbeiten Facharbeiter', details: '', quantity: hours, unit: 'Std.', unitPrice: 62, vat: 20, discount: 0 });
   const mat = (index: number, quantity: number): LineItem => {
     const m = data.materials[index];
-    return { id: uid(), materialId: m.id, description: m.name, details: '', quantity, unit: m.unit, unitPrice: m.salePrice, vat: 19, discount: 0 };
+    return { id: uid(), materialId: m.id, description: m.name, details: '', quantity, unit: m.unit, unitPrice: m.salePrice, vat: 20, discount: 0 };
   };
 
   const subjects = ['Trockenbau Büroräume', 'Parkett Wohnzimmer', 'Innentüren tauschen', 'Deckenabhängung Praxis', 'Dachgeschossausbau', 'Akustikdecke Gastraum', 'Renovierung Treppenhaus'];
@@ -224,7 +227,7 @@ export function demoData(): Data {
         number: `RE-${y}-${String(data.counters.invoice[y]).padStart(4, '0')}`,
         status,
         customerId: customer.id,
-        recipient: { name: customer.name, contactPerson: customer.contactPerson, street: customer.street, zip: customer.zip, city: customer.city, country: 'Deutschland', vatId: '' },
+        recipient: { name: customer.name, contactPerson: customer.contactPerson, street: customer.street, zip: customer.zip, city: customer.city, country: 'Österreich', vatId: '' },
         subject: subjects[(back + k) % subjects.length],
         date,
         dueDate,
@@ -252,7 +255,7 @@ export function demoData(): Data {
         number: `AN-${y}-${String(data.counters.offer[y]).padStart(4, '0')}`,
         status: back === 0 ? 'sent' : back === 1 ? 'draft' : 'accepted',
         customerId: customer.id,
-        recipient: { name: customer.name, contactPerson: customer.contactPerson, street: customer.street, zip: customer.zip, city: customer.city, country: 'Deutschland', vatId: '' },
+        recipient: { name: customer.name, contactPerson: customer.contactPerson, street: customer.street, zip: customer.zip, city: customer.city, country: 'Österreich', vatId: '' },
         subject: subjects[(back + 4) % subjects.length],
         date,
         dueDate: addDays(date, 30),
@@ -272,10 +275,10 @@ export function demoData(): Data {
   data.documents = docs.reverse();
 
   const fixed: [string, string, string, number, number][] = [
-    ['Miete & Nebenkosten', 'Gewerbehof Süd GmbH', 'Miete Werkstatt & Lager', 1450, 19],
-    ['Fahrzeug', 'Autohaus Kraus', 'Leasing Transporter', 389, 19],
+    ['Miete & Nebenkosten', 'Gewerbehof Süd GmbH', 'Miete Werkstatt & Lager', 1450, 20],
+    ['Fahrzeug', 'Autohaus Kraus', 'Leasing Transporter', 389, 20],
     ['Versicherungen', 'Allianz', 'Betriebshaftpflicht', 96, 0],
-    ['Büro & Software', 'Telekom', 'Internet & Mobilfunk', 79, 19],
+    ['Büro & Software', 'Telekom', 'Internet & Mobilfunk', 79, 20],
     ['Personal', 'Lohnabrechnung', 'Löhne & Gehälter inkl. SV', 6800, 0],
   ];
   const expenses: Expense[] = [];
@@ -288,18 +291,20 @@ export function demoData(): Data {
     }
     const date = toISO(new Date(month.getFullYear(), month.getMonth(), 18));
     if (date <= toISO(now)) {
-      expenses.push({ id: uid(), kind: 'expense', date, supplier: 'Baustoff Union', description: 'Materialeinkauf', category: 'Material & Waren', net: 1800 + ((back * 373) % 1400), vat: 19, receiptNo: `BU-${4400 + back}` });
-      if (back % 3 === 0) expenses.push({ id: uid(), kind: 'expense', date, supplier: 'Elektro Maier', description: 'Elektroinstallation (Subunternehmer)', category: 'Fremdleistungen', net: 1200 + back * 90, vat: 19, receiptNo: '' });
-      if (back % 4 === 1) expenses.push({ id: uid(), kind: 'expense', date, supplier: 'Druckerei Ost', description: 'Flyer & Fahrzeugbeschriftung', category: 'Marketing', net: 340, vat: 19, receiptNo: '' });
+      expenses.push({ id: uid(), kind: 'expense', date, supplier: 'Baustoff Union', description: 'Materialeinkauf', category: 'Material & Waren', net: 1800 + ((back * 373) % 1400), vat: 20, receiptNo: `BU-${4400 + back}` });
+      if (back % 3 === 0) expenses.push({ id: uid(), kind: 'expense', date, supplier: 'Elektro Maier', description: 'Elektroinstallation (Subunternehmer)', category: 'Fremdleistungen', net: 1200 + back * 90, vat: 20, receiptNo: '' });
+      if (back % 4 === 1) expenses.push({ id: uid(), kind: 'expense', date, supplier: 'Druckerei Ost', description: 'Flyer & Fahrzeugbeschriftung', category: 'Marketing', net: 340, vat: 20, receiptNo: '' });
     }
   }
   // einige Einnahmen ohne Rechnung
   for (const back of [1, 4, 7]) {
     const date = toISO(new Date(year, now.getMonth() - back, 22));
-    expenses.push({ id: uid(), kind: 'income', date, supplier: 'Barverkauf Werkstatt', description: 'Restmaterial an Privatkunden', category: 'Barverkauf', net: 180 + back * 25, vat: 19, receiptNo: `KB-${100 + back}` });
+    expenses.push({ id: uid(), kind: 'income', date, supplier: 'Barverkauf Werkstatt', description: 'Restmaterial an Privatkunden', category: 'Barverkauf', net: 180 + back * 25, vat: 20, receiptNo: `KB-${100 + back}` });
   }
   expenses.sort((a, b) => a.date.localeCompare(b.date));
   data.expenses = expenses.reverse();
+  data.settings.accounting = { ...suggestAccounting(defaultAccounting(), 'gmbh', false), industry: 'handwerk' };
+  data.settings.modules = { inventory: true };
   return data;
 }
 

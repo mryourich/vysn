@@ -37,7 +37,7 @@ export default function More() {
 
       <H>Werkzeuge</H>
       <Card>
-        <Row icon={ScanLine} title="Lager-Scanner" sub="QR-Etiketten scannen und buchen" onPress={() => router.push('/scanner')} />
+        {data.settings.modules.inventory ? <Row icon={ScanLine} title="Lager-Scanner" sub="QR-Etiketten scannen und buchen" onPress={() => router.push('/scanner')} /> : null}
         <Row icon={Mic} title="Assistent" sub={aiBooked ? 'E-Mails, Tagesbriefing, Belege per Sprache' : 'Zusatzbuchung – nicht gebucht'} last onPress={() => router.push('/assistent')} />
       </Card>
 

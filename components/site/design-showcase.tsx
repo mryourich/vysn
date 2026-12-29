@@ -8,20 +8,20 @@ import { DocumentTemplate } from '../pdf/document-template';
 
 const company = {
   ...emptyCompany(),
-  name: 'Berger Innenausbau GmbH', owner: 'Jonas Berger', street: 'Werkstraße 12', zip: '80339', city: 'München',
-  phone: '+49 89 123 456 0', email: 'info@berger-innenausbau.de', website: 'www.berger-innenausbau.de',
-  taxNumber: '143/123/45678', vatId: 'DE123456789', bankName: 'Stadtsparkasse München', iban: 'DE89 7015 0000 0012 3456 78', bic: 'SSKMDEMMXXX',
+  name: 'Berger Innenausbau GmbH', owner: 'Jonas Berger', street: 'Industriezeile 12', zip: '4020', city: 'Linz',
+  phone: '+43 732 123 456', email: 'office@berger-innenausbau.at', website: 'www.berger-innenausbau.at',
+  taxNumber: '46 123/4567', vatId: 'ATU12345678', bankName: 'Sparkasse Oberösterreich', iban: 'AT61 2032 0000 1234 5678', bic: 'ASPKAT2LXXX',
 };
 
 const doc: SalesDoc = {
   id: 'demo', kind: 'invoice', number: 'RE-2026-0042', status: 'sent', customerId: '',
-  recipient: { name: 'Architekturbüro Weiß & Partner', contactPerson: 'Thomas Weiß', street: 'Sendlinger Str. 21', zip: '80331', city: 'München', country: 'Deutschland', vatId: '' },
+  recipient: { name: 'Architekturbüro Weiß & Partner', contactPerson: 'Thomas Weiß', street: 'Promenade 21', zip: '4020', city: 'Linz', country: 'Österreich', vatId: '' },
   subject: 'Trockenbau Büroräume 2. OG', date: '2026-09-18', dueDate: '2026-10-02', serviceDate: '01.–15.09.2026', intro: '', outro: '',
   items: [
-    { id: '1', description: 'Montagearbeiten Facharbeiter', details: 'Ständerwerk, Beplankung und Spachtelung Q3', quantity: 32, unit: 'Std.', unitPrice: 58, vat: 19, discount: 0 },
-    { id: '2', description: 'Gipskartonplatte 12,5 mm', details: '', quantity: 48, unit: 'Platte', unitPrice: 13.5, vat: 19, discount: 0 },
-    { id: '3', description: 'CW-Profil 50 mm, 3 m', details: '', quantity: 36, unit: 'Stück', unitPrice: 5.9, vat: 19, discount: 0 },
-    { id: '4', description: 'Anfahrt und Entsorgung', details: '', quantity: 1, unit: 'Pauschal', unitPrice: 120, vat: 19, discount: 0 },
+    { id: '1', description: 'Montagearbeiten Facharbeiter', details: 'Ständerwerk, Beplankung und Spachtelung Q3', quantity: 32, unit: 'Std.', unitPrice: 58, vat: 20, discount: 0 },
+    { id: '2', description: 'Gipskartonplatte 12,5 mm', details: '', quantity: 48, unit: 'Platte', unitPrice: 13.5, vat: 20, discount: 0 },
+    { id: '3', description: 'CW-Profil 50 mm, 3 m', details: '', quantity: 36, unit: 'Stück', unitPrice: 5.9, vat: 20, discount: 0 },
+    { id: '4', description: 'Anfahrt und Entsorgung', details: '', quantity: 1, unit: 'Pauschal', unitPrice: 120, vat: 20, discount: 0 },
   ],
   paidDate: '', sourceId: '', stockBooked: false, createdAt: '', sentAt: '', sentTo: '',
 };

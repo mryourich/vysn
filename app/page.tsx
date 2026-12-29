@@ -15,13 +15,14 @@ import './site.css';
 
 const FAQ = [
   ['Brauche ich Buchhaltungskenntnisse?', 'Nein. Sie schreiben Angebote und Rechnungen und erfassen Ihre Ausgaben. Die GuV, Umsatzsteuer und Auswertungen entstehen daraus automatisch.'],
-  ['Sind die Rechnungen rechtlich korrekt?', 'Die Vorlagen enthalten die Pflichtangaben für Deutschland (§ 14 UStG), Österreich (§ 11 UStG) und die Schweiz (Art. 26 MWSTG): Anschriften, Steuer- bzw. UID-Nummer, fortlaufende Rechnungsnummer, Leistungsdatum, Netto, Steuersatz und Steuerbetrag. Für Kleinunternehmer wird automatisch der passende Hinweis gesetzt.'],
-  ['Funktioniert VYSNER One auch in Österreich und der Schweiz?', 'Ja. Mit dem Firmenland stellen sich Steuersätze (z. B. 20/13/10 % in Österreich, 8,1/3,8/2,6 % MWST in der Schweiz), Bezeichnungen, Rechnungshinweise und die Währung (EUR oder CHF) automatisch ein. Abweichende Steuersätze können Sie jederzeit frei eingeben.'],
+  ['Sind die Rechnungen rechtlich korrekt?', 'Die Vorlagen enthalten die Pflichtangaben nach § 11 UStG: Anschriften, UID-Nummer, fortlaufende Rechnungsnummer, Leistungsdatum, Netto, Steuersatz (20, 13 oder 10 %) und Steuerbetrag. Für Kleinunternehmer wird der Hinweis auf die Steuerbefreiung automatisch gesetzt.'],
+  ['Meine Steuerberatung arbeitet mit BMD oder RZL – passt das?', 'Genau dafür ist VYSNER One gebaut. Mit einem Klick erzeugen Sie die Buchungsdatei für BMD oder RZL samt Belegliste (und offenen Posten für Bilanzierer). Der Kontenvorschlag folgt dem österreichischen Einheitskontenrahmen und lässt sich an den Kontenplan Ihrer Kanzlei anpassen. Wer bisher mit DATEV gearbeitet hat: DATEV beendet sein Österreich-Geschäft – VYSNER One ist die Brücke zu BMD und RZL.'],
+  ['Passt VYSNER One zu meiner Branche und Rechtsform?', 'Ja – vom Einzelunternehmen über OG und KG bis zur GmbH und FlexCo, ob Handwerk, Handel, Gastronomie, Dienstleistung, Beratung oder Gesundheit. Kleinunternehmer sehen nur, was sie brauchen (z. B. die Umsatzgrenze), alle anderen die Umsatzsteuervoranmeldung, Bilanzierer zusätzlich offene Posten. Wechseln Sie die Rechtsform, bleiben alle Daten erhalten und VYSNER One stellt sich um.'],
   ['Kann ich mein eigenes Logo und Design verwenden?', 'Ja. Sie laden Ihr Logo hoch und wählen Layout, Akzentfarbe, Schrift und Tabellenstil. Die Vorschau zeigt jede Änderung sofort, der PDF-Export sieht exakt so aus.'],
-  ['Kann ich monatliche Kosten anbieten und abrechnen?', 'Ja. Jede Position ist entweder einmalig oder monatlich – zum Beispiel Einrichtung einmalig und Wartung, Miete oder Betreuung monatlich. Angebote und Auftragsbestätigungen weisen beide Summen getrennt aus, Rechnungen berechnen monatliche Positionen für den Abrechnungszeitraum.'],
+  ['Kann ich monatliche Kosten anbieten und abrechnen?', 'Ja. Jede Position ist entweder einmalig oder monatlich – zum Beispiel Einrichtung einmalig und Wartung, Miete oder Betreuung monatlich. Der Gesamtpreis enthält den ersten Monat, darunter steht, was danach monatlich anfällt – in Angeboten, Auftragsbestätigungen und Rechnungen.'],
   ['Funktioniert VYSNER One auf dem Smartphone?', 'Ja. Die Anwendung läuft im Browser auf Smartphone, Tablet und Desktop. Dazu kommt eine eigene App für iPhone und Android: Belege unterwegs anlegen, als PDF per Mail oder WhatsApp senden, Kunden anrufen und das Lager per Kamera scannen.'],
   ['Wie lange bin ich gebunden?', 'Gar nicht. Den Tarif Start nutzen Sie dauerhaft kostenlos. Bezahlte Tarife sind bei monatlicher Zahlung monatlich kündbar, bei jährlicher Zahlung zum Ende des Jahres. Für Verbraucher gilt zusätzlich das 14-tägige Widerrufsrecht.'],
-  ['Kann ich meine Daten mitnehmen?', 'Jederzeit. Über „Datensicherung“ laden Sie alle Daten vollständig herunter, alle Belege gibt es als PDF, und für die Steuerberatung steht ein DATEV-Export bereit.'],
+  ['Kann ich meine Daten mitnehmen?', 'Jederzeit. Über „Datensicherung“ laden Sie alle Daten vollständig herunter, alle Belege gibt es als PDF, und für die Steuerberatung gibt es den Export für BMD und RZL.'],
   ['Wo werden meine Daten gespeichert?', process.env.NEXT_PUBLIC_SUPABASE_URL
     ? 'In einer gesicherten Datenbank, auf die nur Sie und Ihr Team Zugriff haben. So sind Ihre Daten auf allen Geräten verfügbar. Über „Datensicherung“ laden Sie zusätzlich jederzeit eine vollständige Sicherung herunter.'
     : 'In der aktuellen Version bleiben alle Daten lokal in Ihrem Browser auf Ihrem Gerät. Über „Datensicherung“ laden Sie jederzeit eine vollständige Sicherung herunter und können sie auf einem anderen Gerät einspielen.'],
@@ -45,7 +46,7 @@ export default function Home() {
           </div>
           <a href="#laufende-kosten" className="hero-pill"><span>Neu</span> Monatliche Kosten in Angeboten & Rechnungen <ArrowRight size={14} /></a>
           <h1><span className="hero-line">Ihr Betrieb.</span><span className="hero-line gradient-text">Klar gesteuert.</span></h1>
-          <p className="lead">Angebote, Rechnungen, Material und Zahlen in einer Software – im Browser und als App. Weniger Zeit im Büro, mehr Zeit für Ihre Kunden. Für kleine und mittlere Unternehmen, Handwerk und Dienstleister.</p>
+          <p className="lead">Angebote, Rechnungen, Material und Zahlen in einer Software – im Browser und als App. Weniger Zeit im Büro, mehr Zeit für Ihre Kunden. Für österreichische Betriebe jeder Branche – vom Kleinunternehmer bis zur GmbH, mit Export für BMD und RZL.</p>
           <div className="hero-actions">
             <Link href="/app" className="btn btn-glow btn-lg">Kostenlos starten <ArrowRight size={17} /></Link>
             <a href="#funktionen" className="btn btn-ghost-dark btn-lg">Funktionen entdecken</a>
@@ -54,7 +55,7 @@ export default function Home() {
             <li><Check size={15} /> Tarif Start dauerhaft kostenlos</li>
             <li><Check size={15} /> Keine Kreditkarte nötig</li>
             <li><Check size={15} /> Monatlich kündbar</li>
-            <li><Check size={15} /> Für Deutschland, Österreich & Schweiz</li>
+            <li><Check size={15} /> Für Österreich – Export für BMD & RZL</li>
           </ul>
         </div>
         <div className="shell hero-stage">
@@ -65,7 +66,7 @@ export default function Home() {
       {/* ---------- Kennzahlen ---------- */}
       <section className="metrics">
         <div className="shell metrics-grid">
-          {([[3, ' Min.', 'bis zur ersten Rechnung'], [1, ' Klick', 'vom Angebot zur Rechnung'], [3, ' Länder', 'DE · AT · CH mit passenden Steuersätzen'], [100, ' %', 'mobil nutzbar']] as const).map(([n, suffix, l], i) => (
+          {([[3, ' Min.', 'bis zur ersten Rechnung'], [1, ' Klick', 'vom Angebot zur Rechnung'], [8, ' Rechtsformen', 'vom Kleinunternehmer bis zur GmbH'], [100, ' %', 'mobil nutzbar']] as const).map(([n, suffix, l], i) => (
             <div key={l} data-reveal style={{ ['--d' as string]: `${i * 90}ms` }}><strong data-count={n} data-suffix={suffix}>{`${n}${suffix}`}</strong><span>{l}</span></div>
           ))}
         </div>
@@ -75,7 +76,7 @@ export default function Home() {
         <div className="ticker-track">
           {[0, 1].map((k) => (
             <div key={k} className="ticker-group">
-              {['Angebote', 'Rechnungen', 'Monatliche Kosten', 'Auftragsbestätigungen', 'Lieferscheine', 'Rechnungsdesign', 'Material & Lager', 'Ausgaben', 'GuV', 'Umsatzsteuer & MWST', 'DATEV-Export', 'Mehrere Firmen', 'App für iPhone & Android'].map((t) => <span key={t}>{t}</span>)}
+              {['Angebote', 'Rechnungen', 'Monatliche Kosten', 'Auftragsbestätigungen', 'Lieferscheine', 'Rechnungsdesign', 'Material & Lager', 'Ausgaben', 'GuV', 'Umsatzsteuervoranmeldung', 'E/A-Rechnung', 'BMD- & RZL-Export', 'Mehrere Firmen', 'App für iPhone & Android'].map((t) => <span key={t}>{t}</span>)}
             </div>
           ))}
         </div>
@@ -166,9 +167,9 @@ export default function Home() {
           <div data-reveal>
             <span className="kicker">Neu · Monatliche Kosten</span>
             <h2 className="split-title">Einmalig und monatlich – in einem Angebot.</h2>
-            <p className="split-lead">Einrichtung, Montage oder Projekt einmalig, Wartung, Miete, Lizenz oder Betreuung monatlich: Jede Position bekommt ihre Abrechnungsart. Ihr Kunde sieht auf einen Blick, was einmalig anfällt und was jeden Monat dazukommt.</p>
+            <p className="split-lead">Einrichtung, Montage oder Projekt einmalig, Wartung, Miete, Lizenz oder Betreuung monatlich: Jede Position bekommt ihre Abrechnungsart. Ihr Kunde sieht auf einen Blick den Gesamtpreis inklusive erstem Monat – und was danach monatlich anfällt.</p>
             <ul className="check-list">
-              <li><Check size={16} /> Getrennte Summen „einmalig“ und „pro Monat“ – netto, Steuer und brutto</li>
+              <li><Check size={16} /> Gesamtpreis inklusive erstem Monat, darunter „danach monatlich“</li>
               <li><Check size={16} /> Kombinierbar mit optionalen Positionen und Alternativen</li>
               <li><Check size={16} /> Vom Angebot zur Rechnung mit einem Klick – die Abrechnungsart wird übernommen</li>
               <li><Check size={16} /> Im Web und in der App, im PDF sauber ausgewiesen</li>
@@ -324,31 +325,31 @@ const PAINS: [string, string][] = [
   ['Angebot abtippen, wenn der Kunde zusagt', 'Angebot → Auftragsbestätigung → Lieferschein → Rechnung mit einem Klick'],
   ['Offene Rechnungen in Excel suchen', 'Offene und überfällige Rechnungen auf der Startseite – Zahlung mit einem Klick erfassen'],
   ['Material zählen und nachbestellen, wenn es zu spät ist', 'Bestand bucht sich mit jeder Rechnung ab, Mindestbestände melden sich rechtzeitig'],
-  ['Zum Jahresende Belege für die Steuerberatung zusammensuchen', 'Ausgaben laufend erfassen, GuV und Umsatzsteuer jederzeit, DATEV-Export per Klick'],
+  ['Zum Jahresende Belege für die Steuerberatung zusammensuchen', 'Ausgaben laufend erfassen, UVA und E/A-Rechnung jederzeit, BMD/RZL-Export per Klick'],
   ['Laufende Wartung oder Miete irgendwo im Angebotstext verstecken', 'Monatliche Kosten als eigene Positionen mit eigener Summe'],
 ];
 
 const AUDIENCE = [
-  { icon: HardHat, title: 'Handwerk & Bau', text: 'Material mit Einkaufs- und Verkaufspreis, Lager, Lieferscheine und Angebote mit Alternativen.', points: ['Optionale Positionen & Alternativen', 'Lager mit QR-Scanner', 'Belege direkt vor Ort per App'] },
-  { icon: Briefcase, title: 'Dienstleister & Agenturen', text: 'Stunden, Pauschalen und laufende Betreuung – sauber getrennt in einmalig und monatlich.', points: ['Monatliche Kosten in Angeboten', 'Eigenes Design mit Logo', 'E-Mail-Versand mit PDF'] },
-  { icon: Store, title: 'Handel & kleine Unternehmen', text: 'Artikelstamm, Bestellungen beim Lieferanten und ein klarer Blick auf Umsatz und Ergebnis.', points: ['Bestellungen an Lieferanten', 'Mehrere Firmen unter einem Login', 'GuV & Umsatzsteuer'] },
+  { icon: HardHat, title: 'Handwerk, Bau & Produktion', text: 'Material mit Einkaufs- und Verkaufspreis, optionalem Lager, Lieferscheinen und Angeboten mit Alternativen.', points: ['Optionale Positionen & Alternativen', 'Lager mit QR-Scanner (zuschaltbar)', 'Belege direkt vor Ort per App'] },
+  { icon: Briefcase, title: 'Dienstleistung, Beratung & Gesundheit', text: 'Stunden, Pauschalen und laufende Betreuung – vom Einzelunternehmen bis zur GmbH.', points: ['Monatliche Kosten in Angeboten', 'E/A-Rechnung oder Erfolgsübersicht', 'E-Mail-Versand mit PDF'] },
+  { icon: Store, title: 'Handel, Gastro & Kleinunternehmer', text: 'Artikelstamm, Bestellungen, Kassa-Einnahmen und ein klarer Blick auf Umsatzgrenze und Ergebnis.', points: ['Kleinunternehmergrenze im Blick', 'Mehrere Firmen unter einem Login', 'UVA monatlich oder vierteljährlich'] },
 ];
 
 const COMPARE: [string, boolean][] = [
   ['Angebote & Rechnungen als PDF', true],
   ['Fortlaufende Nummern & Pflichtangaben automatisch', false],
   ['Angebot mit einem Klick zur Rechnung', false],
-  ['Einmalige und monatliche Summen getrennt', false],
+  ['Monatliche Kosten klar ausgewiesen', false],
   ['Offene & überfällige Rechnungen im Blick', false],
   ['Material & Lager mit Abbuchung', false],
-  ['GuV, Umsatzsteuer & DATEV-Export', false],
+  ['UVA, E/A-Rechnung & BMD/RZL-Export', false],
   ['App für iPhone & Android', false],
 ];
 
 const PROMISES = [
   { icon: Sparkles, title: 'Kostenlos starten', text: 'Tarif Start ohne Zahlungsdaten – so lange Sie wollen.' },
   { icon: Undo2, title: 'Monatlich kündbar', text: 'Keine Mindestlaufzeit bei monatlicher Zahlung.' },
-  { icon: Download, title: 'Ihre Daten gehören Ihnen', text: 'Vollständige Sicherung, PDFs und DATEV-Export jederzeit.' },
+  { icon: Download, title: 'Ihre Daten gehören Ihnen', text: 'Vollständige Sicherung, PDFs und BMD/RZL-Export jederzeit.' },
   { icon: Lock, title: 'Sicher gespeichert', text: 'Verschlüsselte Verbindung, Zugriff nur für Sie und Ihr Team.' },
 ];
 
@@ -359,7 +360,7 @@ const JSON_LD = {
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web, iOS, Android',
   url: SITE_URL,
-  description: 'Angebote, Rechnungen mit einmaligen und monatlichen Kosten, Material und Lager, Ausgaben und GuV für kleine Unternehmen, Handwerk und Dienstleister.',
+  description: 'Angebote, Rechnungen, Ausgaben, Umsatzsteuervoranmeldung und E/A-Rechnung für österreichische Betriebe aller Branchen – mit Export für BMD und RZL.',
   offers: PLAN_OFFERS.map((p) => ({ '@type': 'Offer', name: p.name, price: p.monthly.toFixed(2), priceCurrency: 'EUR' })),
 };
 
@@ -379,8 +380,8 @@ function RecurringMock() {
         ))}
       </div>
       <div className="rec-sums">
-        <div><small>Einmalig</small><span>Netto 1.810,00 €</span><strong>2.153,90 €</strong></div>
-        <div className="rec-monthly"><small><Repeat size={12} /> Pro Monat</small><span>Netto 134,00 €</span><strong>159,46 €</strong></div>
+        <div><small>Gesamt</small><span>inkl. 1. Monat</span><strong>2.332,80 €</strong></div>
+        <div className="rec-monthly"><small><Repeat size={12} /> Danach monatlich</small><span>inkl. USt.</span><strong>160,80 €</strong></div>
       </div>
     </div>
   );
@@ -397,7 +398,7 @@ function PhoneMock() {
           <div><small>Umsatz Oktober</small><strong>12.680 €</strong><em className="st st-ok">+9 %</em></div>
         </div>
         <div className="phone-list">
-          {[['RE-2026-0042', 'Weiß & Partner', '3.418,35 €'], ['AN-2026-0024', 'Café Morgenrot', '2.153,90 €'], ['LS-2026-0011', 'Familie Schneider', '12 Pos.']].map(([n, c, v]) => (
+          {[['RE-2026-0042', 'Weiß & Partner', '3.418,35 €'], ['AN-2026-0024', 'Café Morgenrot', '2.332,80 €'], ['LS-2026-0011', 'Familie Schneider', '12 Pos.']].map(([n, c, v]) => (
             <div key={n}><span><b>{n}</b><small>{c}</small></span><strong>{v}</strong></div>
           ))}
         </div>
