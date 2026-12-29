@@ -78,3 +78,9 @@ Liste der Aufgaben, die noch erledigt werden müssen, bevor bzw. nachdem VYSNER 
 - **AfA:** linear, Halbjahresregel, GWG bis 1.000 €, PKW mind. 8 Jahre und Deckel 40.000 €. Degressive AfA, Investitionsfreibetrag und Gebäude-Sonderregeln macht weiterhin die Steuerberatung. Die AfA fließt in GuV/E-A-Rechnung und Rücklage; im BMD/RZL-Export ist sie noch **nicht** als Buchung enthalten.
 - **Kassabuch:** ersetzt keine Registrierkasse (RKSV). Bar bezahlte Rechnungen zählen jetzt zu den Barumsätzen beim Registrierkassen-Hinweis.
 - **Neue Seiten sind in allen Tarifen frei** – bei Bedarf in `lib/plans.ts` (FEATURE_PATHS) an einen Tarif binden.
+
+## Startseite (vysnone.com)
+- **Status:** neu aufgebaut – nur belegbare Aussagen, keine erfundenen Kundenstimmen, Logos oder Nutzerzahlen.
+- **Offen:** echte Kundenstimmen (mit Einverständnis, Name, Betrieb, Ort) und ggf. Logos von Kanzleien/Kunden ergänzen, sobald vorhanden – dafür eignet sich ein Abschnitt zwischen „Branchen“ und „App“.
+- Die Aussage „DATEV beendet sein Österreich-Geschäft“ steht in den Häufigen Fragen – vor einer Werbekampagne noch einmal mit einer Quelle belegen.
+- Tarif-Hinweis „Empfehlung“ statt „Am häufigsten gewählt“, solange es dazu keine Zahlen gibt.
