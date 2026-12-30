@@ -9,9 +9,9 @@
 export type Row = Record<string, unknown>;
 
 /** Reihenfolge beim Schreiben (Fremdschlüssel: Lagerplatz → Artikel → Bewegung usw.). */
-export const UPSERT_ORDER = ['customers', 'storage_locations', 'materials', 'stock_movements', 'documents', 'expenses'] as const;
+export const UPSERT_ORDER = ['customers', 'storage_locations', 'materials', 'stock_movements', 'documents', 'expenses', 'records'] as const;
 /** Reihenfolge beim Löschen (abhängige Zeilen zuerst). */
-export const DELETE_ORDER = ['documents', 'expenses', 'stock_movements', 'materials', 'customers', 'storage_locations'] as const;
+export const DELETE_ORDER = ['records', 'documents', 'expenses', 'stock_movements', 'materials', 'customers', 'storage_locations'] as const;
 export type SyncTable = (typeof UPSERT_ORDER)[number];
 
 export type Ops = {

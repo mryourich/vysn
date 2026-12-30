@@ -1,8 +1,10 @@
 import type { Data, UsageKind } from '../types';
 import { usageMonth } from '../plans';
 import {
-  companyFromRow, customerFromRow, documentFromRow, expenseFromRow, locationFromRow, materialFromRow, movementFromRow,
+  companyFromRow, customerFromRow, documentFromRow, expenseFromRow, locationFromRow, materialFromRow, movementFromRow, recordFromRow,
 } from './mappers';
+import { RECORD_LISTS, RECORD_TYPES } from '../records';
+import type { RecordItem } from '../records';
 import type { Row } from './ops';
 
 /**
@@ -10,7 +12,7 @@ import type { Row } from './ops';
  * Reine Funktionen – der Store entscheidet, ob eine Änderung übernommen wird.
  */
 
-export const REMOTE_TABLES = ['companies', 'customers', 'materials', 'stock_movements', 'documents', 'expenses', 'storage_locations', 'usage_counters'] as const;
+export const REMOTE_TABLES = ['companies', 'customers', 'materials', 'stock_movements', 'documents', 'expenses', 'storage_locations', 'usage_counters', 'records'] as const;
 export type RemoteTable = (typeof REMOTE_TABLES)[number];
 
 export type RemoteChange = {
@@ -76,6 +78,21 @@ export function applyRemote(data: Data, c: RemoteChange): Data {
       if (!material || material.movements.some((x) => x.id === mv.id)) return data;
       const movements = [mv, ...material.movements].sort((a, b) => b.date.localeCompare(a.date));
       return { ...data, materials: data.materials.map((m) => (m.id === materialId ? { ...m, movements } : m)) };
+    }
+    case 'records': {
+      if (del) {
+        // Löschung enthält nur die Id – in allen Listen suchen
+        for (const type of RECORD_TYPES) {
+          const key = RECORD_LISTS[type];
+          const list = data[key] as RecordItem[];
+          if (list.some((x) => x.id === id)) return { ...data, [key]: removeById(list, id) };
+        }
+        return data;
+      }
+      const rec = recordFromRow(c.row);
+      if (!rec) return data;
+      const key = RECORD_LISTS[rec.type];
+      return { ...data, [key]: upsertById(data[key] as RecordItem[], rec.item) };
     }
     case 'usage_counters': {
       if (del) return data;

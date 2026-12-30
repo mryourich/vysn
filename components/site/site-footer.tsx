@@ -8,12 +8,13 @@ export function SiteFooter() {
       <div className="shell footer-grid">
         <div className="footer-brand">
           <Brand />
-          <p>Angebote, Rechnungen, Material und Zahlen für kleine Unternehmen – klar und ohne Ballast.</p>
+          <p>Rechnungen, Buchhaltung und Belege für österreichische Betriebe – mit Export für BMD und RZL.</p>
         </div>
         <div>
           <h4>Produkt</h4>
           <Link href="/#funktionen">Funktionen</Link>
-          <Link href="/#laufende-kosten">Monatliche Kosten</Link>
+          <Link href="/#steuerberatung">Für die Steuerberatung</Link>
+          <Link href="/#betrieb">Zeit, Kassa, Fahrten & Anlagen</Link>
           <Link href="/#app">App für iPhone & Android</Link>
           <Link href="/#rechnungsdesign">Rechnungsdesign</Link>
           <Link href="/#preise">Preise</Link>

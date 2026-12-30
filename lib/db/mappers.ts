@@ -2,6 +2,8 @@ import { defaultDesign, emptyCompany } from '../defaults';
 import { defaultSettings } from '../defaults';
 import type { Billing, Company, Customer, Expense, InvoiceDesign, LineItem, Material, Recipient, SalesDoc, Settings, StockMovement, StorageLocation } from '../types';
 import { normalizeAccounting } from '../accounting';
+import { RECORD_TYPES, normalizeRecord, recordDate } from '../records';
+import type { RecordItem, RecordType } from '../records';
 
 /*
  * Conversion between the app model (camelCase, '' for empty dates) and the
@@ -211,6 +213,7 @@ export const documentToRow = (d: SalesDoc, companyId: string): Row => ({
   sent_to: d.sentTo,
   // Neue Spalten nur mitsenden, wenn benutzt – so laufen ältere Datenbanken ohne Migration weiter
   ...(d.recurrence !== undefined ? { recurrence: d.recurrence } : {}),
+  ...(d.paidMethod !== undefined ? { paid_method: d.paidMethod } : {}),
   ...(d.reminders?.length ? { reminders: d.reminders } : {}),
   created_at: d.createdAt || new Date().toISOString(),
 });
@@ -236,6 +239,7 @@ export const documentFromRow = (r: Row): SalesDoc => ({
   sentTo: str(r.sent_to),
   createdAt: str(r.created_at),
   recurrence: (r.recurrence as SalesDoc['recurrence']) || undefined,
+  ...(r.paid_method !== undefined && r.paid_method !== null ? { paidMethod: r.paid_method === 'cash' ? 'cash' as const : 'bank' as const } : {}),
   reminders: Array.isArray(r.reminders) ? (r.reminders as SalesDoc['reminders']) : [],
 });
 
@@ -252,6 +256,7 @@ export const expenseToRow = (e: Expense, companyId: string): Row => ({
   receipt_no: e.receiptNo,
   // Nur senden, wenn die Spalte bekannt ist (ältere Datenbanken ohne SQL-Datei „automation“)
   ...(e.receiptPath !== undefined ? { receipt_path: e.receiptPath } : {}),
+  ...(e.payment !== undefined ? { payment: e.payment } : {}),
 });
 
 export const expenseFromRow = (r: Row): Expense => ({
@@ -265,6 +270,7 @@ export const expenseFromRow = (r: Row): Expense => ({
   vat: num(r.vat),
   receiptNo: str(r.receipt_no),
   ...(r.receipt_path !== undefined && r.receipt_path !== null ? { receiptPath: str(r.receipt_path) } : {}),
+  ...(r.payment !== undefined && r.payment !== null ? { payment: r.payment === 'cash' ? 'cash' as const : 'bank' as const } : {}),
 });
 
 export const locationToRow = (l: StorageLocation, companyId: string): Row => ({
@@ -281,3 +287,17 @@ export const locationFromRow = (r: Row): StorageLocation => ({
   name: str(r.name),
   note: str(r.note),
 });
+
+// ------------------------------------------------------------------ records (Etappe 3)
+
+export const recordToRow = (type: RecordType, item: RecordItem, companyId: string): Row => {
+  const { id, ...rest } = item;
+  return { company_id: companyId, id, type, date: recordDate(type, item), data: rest };
+};
+
+export function recordFromRow(r: Row): { type: RecordType; item: RecordItem } | null {
+  const type = str(r.type) as RecordType;
+  if (!RECORD_TYPES.includes(type)) return null;
+  const data = (r.data && typeof r.data === 'object' ? r.data : {}) as Record<string, unknown>;
+  return { type, item: normalizeRecord(type, str(r.id), data) };
+}

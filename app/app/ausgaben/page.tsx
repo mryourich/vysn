@@ -131,7 +131,7 @@ function Expenses() {
 }
 
 function ExpenseModal({ expense, onClose }: { expense: Expense; onClose: () => void }) {
-  const { saveExpense, deleteExpense, data, can, activeCompanyId } = useStore();
+  const { saveExpense, deleteExpense, data, can, activeCompanyId, recordsReady } = useStore();
   const company = data.company;
   const tax = taxProfile(company);
   const [e, setE] = useState(expense);
@@ -201,9 +201,11 @@ function ExpenseModal({ expense, onClose }: { expense: Expense; onClose: () => v
   const income = e.kind === 'income';
   const noun = income ? 'Einnahme' : 'Ausgabe';
   const valid = amount > 0 && (e.supplier.trim() || e.description.trim());
+  // Bezahlart nur speichern, wenn die Datenbank sie kennt (SQL der Etappe 3) – „Barverkauf“ ist standardmäßig bar
+  const payment = e.payment ?? (e.category === 'Barverkauf' ? 'cash' : 'bank');
   const submit = () => {
     if (!valid) return;
-    saveExpense({ ...e, net });
+    saveExpense({ ...e, net, ...(recordsReady && (e.payment || payment === 'cash') ? { payment } : {}) });
     onClose();
   };
   return (
@@ -243,6 +245,7 @@ function ExpenseModal({ expense, onClose }: { expense: Expense; onClose: () => v
         </Field>
         <Field label="Betrag"><NumberInput value={amount} onChange={setAmount} suffix={currencySymbol()} min={0} /></Field>
         <Field label="Betrag ist"><Segmented value={mode} options={[['gross', 'Brutto'], ['net', 'Netto']]} onChange={setMode} /></Field>
+        {recordsReady ? <Field label="Bezahlt"><Segmented value={payment} options={[['bank', 'Bank / Karte'], ['cash', 'Bar (Kassabuch)']]} onChange={(p) => setE({ ...e, payment: p })} /></Field> : null}
         <Field label={tax.longLabel}>
           <VatSelect value={e.vat} onChange={(v) => setE({ ...e, vat: v })} company={company} />
         </Field>

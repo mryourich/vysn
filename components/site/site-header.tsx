@@ -7,8 +7,8 @@ import { Brand } from '../app/brand';
 
 const LINKS = [
   ['#funktionen', 'Funktionen'],
-  ['#laufende-kosten', 'Monatliche Kosten'],
-  ['#app', 'App'],
+  ['#steuerberatung', 'Steuerberatung'],
+  ['#branchen', 'Branchen'],
   ['#preise', 'Preise'],
   ['#faq', 'Fragen'],
 ];
@@ -17,6 +17,7 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   return (
     <header className="site-header">
+      <a href="#inhalt" className="skip-link">Zum Inhalt springen</a>
       <div className="shell nav">
         <Brand />
         <nav className={`nav-links${open ? ' open' : ''}`} onClick={() => setOpen(false)}>

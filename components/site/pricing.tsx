@@ -20,7 +20,7 @@ export function Pricing() {
           const price = yearly ? p.yearly : p.monthly;
           return (
             <article key={p.name} className={`plan${p.featured ? ' plan-featured' : ''}`}>
-              {p.featured ? <span className="plan-flag">Am häufigsten gewählt</span> : null}
+              {p.featured ? <span className="plan-flag">Empfehlung</span> : null}
               <h3>{p.name}</h3>
               <p className="plan-text">{p.text}</p>
               <div className="plan-price">

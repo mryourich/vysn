@@ -7,8 +7,10 @@ import { counterMap, countersFromMap, diffById } from './adapter';
 import type { StorageAdapter } from './adapter';
 import {
   companyFromRow, companyToRow, customerFromRow, customerToRow, documentFromRow, documentToRow, expenseFromRow, expenseToRow,
-  locationFromRow, locationToRow, materialFromRow, materialToRow, movementFromRow, movementToRow,
+  locationFromRow, locationToRow, materialFromRow, materialToRow, movementFromRow, movementToRow, recordFromRow, recordToRow,
 } from './mappers';
+import { RECORD_LISTS, recordListsOf } from '../records';
+import type { RecordItem } from '../records';
 import type { MovementWithMaterial } from './mappers';
 import { DELETE_ORDER, UPSERT_ORDER, emptyOps, opsEmpty, syncErrorFrom } from './ops';
 import type { Ops, Rejection, Row, SyncTable } from './ops';
@@ -55,6 +57,8 @@ const chunks = <T,>(list: T[]) => Array.from({ length: Math.ceil(list.length / C
 export class SupabaseAdapter implements StorageAdapter {
   readonly mode = 'supabase' as const;
   private companyId: string | null = null;
+  /** Tabelle „records“ vorhanden (SQL-Datei der Etappe 3 eingespielt)? */
+  recordsReady = true;
 
   constructor(private readonly db: SupabaseClient = getSupabase()) {}
 
@@ -70,6 +74,26 @@ export class SupabaseAdapter implements StorageAdapter {
     }
     const rows = (res.data || []) as { kind: UsageKind; used: number }[];
     return { month, counts: Object.fromEntries(rows.map((r) => [r.kind, Number(r.used)])) };
+  }
+
+  /** Projekte, Zeiten, Fahrten, Anlagen, Kassa – ohne SQL-Datei der Etappe 3 einfach leer */
+  private async fetchRecords(): Promise<Pick<Data, 'projects' | 'timeEntries' | 'trips' | 'assets' | 'cash'>> {
+    const out = { projects: [], timeEntries: [], trips: [], assets: [], cash: [] } as Pick<Data, 'projects' | 'timeEntries' | 'trips' | 'assets' | 'cash'>;
+    let rows: Record<string, unknown>[] = [];
+    try {
+      rows = await this.fetchAll('records', 'date');
+      this.recordsReady = true;
+    } catch (e) {
+      const code = (e as { code?: string }).code || '';
+      if ((e as { transient?: boolean }).transient || !['42P01', 'PGRST205', 'PGRST200'].includes(code)) throw e;
+      this.recordsReady = false;
+      return out;
+    }
+    for (const r of rows) {
+      const rec = recordFromRow(r);
+      if (rec) (out[RECORD_LISTS[rec.type]] as RecordItem[]).push(rec.item);
+    }
+    return out;
   }
 
   /** Reads all rows of a company, page by page (PostgREST returns max. 1000 rows per request). */
@@ -127,6 +151,7 @@ export class SupabaseAdapter implements StorageAdapter {
       this.fetchAll('storage_locations', 'code'),
       this.fetchUsage(month),
     ]);
+    const records = await this.fetchRecords();
     const byMaterial = new Map<string, MovementWithMaterial[]>();
     for (const m of movements.map(movementFromRow)) byMaterial.set(m.materialId, [...(byMaterial.get(m.materialId) || []), m]);
 
@@ -140,6 +165,7 @@ export class SupabaseAdapter implements StorageAdapter {
       materials: materials.map((r) => materialFromRow(r, (byMaterial.get(String(r.id)) || []).map(({ materialId: _, ...mv }) => mv))),
       documents: documents.map(documentFromRow),
       expenses: expenses.map(expenseFromRow),
+      ...records,
       counters: countersFromMap(Object.fromEntries(counters.map((c) => [String(c.key), Number(c.last_number)]))),
       usage,
     };
@@ -186,6 +212,18 @@ export class SupabaseAdapter implements StorageAdapter {
     del('materials', materials.deletes);
     del('customers', customers.deletes);
     del('storage_locations', locations.deletes);
+    if (this.recordsReady) {
+      const prevLists = new Map(recordListsOf(prev));
+      const recUpserts: Row[] = [];
+      const recDeletes: string[] = [];
+      for (const [type, list] of recordListsOf(next)) {
+        const diff = diffById(prevLists.get(type) || [], list);
+        recUpserts.push(...diff.upserts.map((item) => recordToRow(type, item, cid)));
+        recDeletes.push(...diff.deletes);
+      }
+      put('records', recUpserts);
+      del('records', recDeletes);
+    }
     if (prev.counters !== next.counters) {
       const before = counterMap(prev);
       const changed = Object.fromEntries(Object.entries(counterMap(next)).filter(([k, v]) => before[k] !== v));

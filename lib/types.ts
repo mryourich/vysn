@@ -167,6 +167,8 @@ export type SalesDoc = {
   outro: string;
   items: LineItem[];
   paidDate: string;
+  /** Bezahlart der Zahlung – „cash“ erscheint im Kassabuch */
+  paidMethod?: PaymentMethod;
   sourceId: string;
   stockBooked: boolean;
   createdAt: string;
@@ -238,6 +240,86 @@ export type Expense = {
   receiptNo: string;
   /** Belegbild bzw. -PDF im Speicher (Pfad im Bucket „receipts“) */
   receiptPath?: string;
+  /** Bezahlart – „cash“ erscheint im Kassabuch */
+  payment?: PaymentMethod;
+};
+
+export type PaymentMethod = 'bank' | 'cash';
+
+/** Projekt für die Zeiterfassung (Baustelle, Auftrag, Betreuung …) */
+export type Project = {
+  id: string;
+  name: string;
+  customerId: string;
+  /** Stundensatz netto */
+  rate: number;
+  active: boolean;
+  note: string;
+  createdAt: string;
+};
+
+/** Zeiteintrag; invoiceId gesetzt = bereits abgerechnet */
+export type TimeEntry = {
+  id: string;
+  date: string;
+  projectId: string;
+  person: string;
+  minutes: number;
+  description: string;
+  billable: boolean;
+  invoiceId: string;
+  createdAt: string;
+};
+
+export type Vehicle = 'car' | 'motorbike' | 'bike';
+
+/** Fahrt im Fahrtenbuch; expenseId gesetzt = Kilometergeld gebucht */
+export type Trip = {
+  id: string;
+  date: string;
+  from: string;
+  to: string;
+  purpose: string;
+  km: number;
+  vehicle: Vehicle;
+  passengers: number;
+  customerId: string;
+  expenseId: string;
+  createdAt: string;
+};
+
+export type AssetGroup = 'building' | 'car' | 'machine' | 'office' | 'it' | 'other';
+
+/** Anlagegut im Anlagenverzeichnis (lineare AfA) */
+export type Asset = {
+  id: string;
+  name: string;
+  group: AssetGroup;
+  /** Anschaffung bzw. Inbetriebnahme */
+  acquired: string;
+  /** Anschaffungskosten (netto; ohne Vorsteuerabzug brutto) */
+  cost: number;
+  /** Nutzungsdauer in Jahren */
+  life: number;
+  /** Ausgeschieden (verkauft, entsorgt) am */
+  disposed: string;
+  expenseId: string;
+  note: string;
+  createdAt: string;
+};
+
+export type CashKind = 'opening' | 'deposit' | 'withdrawal' | 'toBank' | 'fromBank' | 'difference' | 'storno';
+
+/** Kassabewegung ohne Beleg-Charakter (Anfangsbestand, Einlage, Entnahme, Bank, Kassasturz, Storno). amount: + in die Kassa, − aus der Kassa */
+export type CashEntry = {
+  id: string;
+  date: string;
+  kind: CashKind;
+  amount: number;
+  text: string;
+  /** Storno: Id des stornierten Eintrags */
+  stornoOf: string;
+  createdAt: string;
 };
 
 export type InvoiceDesign = {
@@ -330,6 +412,11 @@ export type Data = {
   documents: SalesDoc[];
   expenses: Expense[];
   locations: StorageLocation[];
+  projects: Project[];
+  timeEntries: TimeEntry[];
+  trips: Trip[];
+  assets: Asset[];
+  cash: CashEntry[];
   design: InvoiceDesign;
   settings: Settings;
   counters: Record<DocKind, Record<string, number>> & { customer: number; material: number };
