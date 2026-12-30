@@ -24,31 +24,63 @@ const ASSETS = [
   '/fonts/pdf/LiberationSerif-Bold.ttf', '/fonts/pdf/LiberationMono-Regular.ttf', '/fonts/pdf/LiberationMono-Bold.ttf',
 ];
 const NETWORK_TIMEOUT = 4000;
+// Vorab-Speichern: wenige Anfragen gleichzeitig, jede mit Zeitlimit – die Installation darf nie hängen bleiben
+const PRECACHE_PARALLEL = 4;
+const PRECACHE_TIMEOUT = 15000;
+const INSTALL_BUDGET = 45000;
 
 const rscKey = (path) => `${path}?__vysn_rsc=1`;
-const staticUrls = (html) => [...new Set((html.match(/\/_next\/static\/[^"'\s)\\]+/g) || []))];
+// Nur vollständige Dateipfade: die Seitendaten im HTML sind in Stücke zerlegt, abgeschnittene Pfade ergäben 404
+const staticUrls = (html) => [...new Set(html.match(/\/_next\/static\/[\w\-./~%]+\.(?:js|css|woff2?|ttf|otf|png|jpe?g|svg|webp|avif|ico)(?=["'\s)\\]|$)/g) || [])];
+
+/** Lädt eine Adresse und legt sie im Cache ab. Ergebnis: HTML-Text (wantText), '' bei Erfolg, null bei Fehler. */
+async function store(cache, key, url, init, wantText = false) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), PRECACHE_TIMEOUT);
+  try {
+    const res = await fetch(url, { ...init, signal: ctrl.signal });
+    if (!res.ok || res.type !== 'basic') {
+      // Antwort verwerfen, damit die Verbindung sofort wieder frei ist
+      if (res.body) res.body.cancel().catch(() => {});
+      return null;
+    }
+    const text = wantText ? await res.clone().text() : '';
+    await cache.put(key, res);
+    return text;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Arbeitet eine Liste mit begrenzter Parallelität ab. */
+async function pool(items, worker) {
+  const queue = [...items];
+  const run = async () => { while (queue.length) await worker(queue.shift()); };
+  await Promise.all(Array.from({ length: Math.min(PRECACHE_PARALLEL, queue.length) }, run));
+}
 
 async function precache() {
   const pages = await caches.open(PAGES);
   const assets = await caches.open(STATIC);
   const chunks = new Set();
-  await Promise.all(APP_PAGES.map(async (path) => {
-    try {
-      const res = await fetch(path, { credentials: 'same-origin', cache: 'no-store' });
-      if (!res.ok) return;
-      const html = await res.clone().text();
-      staticUrls(html).forEach((u) => chunks.add(u));
-      await pages.put(path, res);
-      // Seitendaten für die Navigation innerhalb der App (React Server Components)
-      const rsc = await fetch(path, { credentials: 'same-origin', cache: 'no-store', headers: { RSC: '1' } });
-      if (rsc.ok) await pages.put(rscKey(path), rsc);
-    } catch { /* einzelne Seite später */ }
-  }));
-  await Promise.all([...chunks, ...ASSETS].map((u) => assets.add(u).catch(() => {})));
+  await pool(APP_PAGES, async (path) => {
+    const html = await store(pages, path, path, { credentials: 'same-origin', cache: 'no-store' }, true);
+    if (html === null) return; // einzelne Seite später
+    staticUrls(html).forEach((u) => chunks.add(u));
+    // Seitendaten für die Navigation innerhalb der App (React Server Components)
+    await store(pages, rscKey(path), path, { credentials: 'same-origin', cache: 'no-store', headers: { RSC: '1' } });
+  });
+  await pool([...chunks, ...ASSETS], async (u) => {
+    if (!(await assets.match(u))) await store(assets, u, u, { credentials: 'same-origin' });
+  });
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(precache().then(() => self.skipWaiting()));
+  // Höchstens INSTALL_BUDGET warten – danach übernimmt die neue Version trotzdem, der Rest wird beim Benutzen gespeichert
+  const budget = new Promise((resolve) => setTimeout(resolve, INSTALL_BUDGET));
+  event.waitUntil(Promise.race([precache().catch(() => {}), budget]).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -63,9 +95,10 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   const msg = event.data || {};
   if (msg.type === 'cache-urls' && Array.isArray(msg.urls)) {
-    event.waitUntil(caches.open(STATIC).then((c) => Promise.all(
-      msg.urls.filter((u) => typeof u === 'string' && u.startsWith('/_next/static/')).map((u) => c.match(u).then((hit) => hit || c.add(u).catch(() => {}))),
-    )));
+    const urls = msg.urls.filter((u) => typeof u === 'string' && u.startsWith('/_next/static/')).slice(0, 200);
+    event.waitUntil(caches.open(STATIC).then((c) => pool(urls, async (u) => {
+      if (!(await c.match(u))) await store(c, u, u, { credentials: 'same-origin' });
+    })));
   }
 });
 

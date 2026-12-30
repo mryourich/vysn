@@ -53,7 +53,13 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   if (invitePage) return <>{children}</>;
 
-  if (!ready) return <div className="app-loading"><span className="spinner" /></div>;
+  if (!ready) return (
+    <div className="app-loading">
+      <span className="spinner" />
+      {/* Erscheint nur, wenn das Laden ungewöhnlich lange dauert (reines CSS – greift auch, wenn kein Skript läuft) */}
+      <p className="slow-hint">Dauert es zu lange? <a href="/reset">App neu laden</a></p>
+    </div>
+  );
   if (!authenticated) return <Login />;
   if (!data.company) {
     if (sync.state === 'error') return <LoadError message={sync.error} />;
