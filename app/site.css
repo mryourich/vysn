@@ -24,18 +24,13 @@
 .nav-login:hover { color: #fff; }
 .nav-actions .btn-primary { background: #fff; color: var(--ink); border-color: #fff; box-shadow: none; height: 36px; }
 .nav-actions .btn-primary:hover { background: #e2f4e6 !important; border-color: #e2f4e6 !important; }
-.nav-toggle { color: #fff; }
+.nav-toggle { place-items: center; width: 42px; height: 42px; padding: 0; flex: none; color: #fff; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nav-toggle:hover { background: rgba(255, 255, 255, 0.12); }
+.nav-toggle svg { display: block; }
 .nav-toggle, .mobile-nav-only { display: none !important; }
 
 /* ---------- Hero ---------- */
 .hero { position: relative; background: var(--night); color: #e4e7ec; padding: 96px 0 0; overflow: hidden; isolation: isolate; }
-.hero-grid-bg {
-  position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
-  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
-}
 .hero-glow { position: absolute; z-index: -1; left: 50%; top: 38%; width: 1100px; height: 700px; transform: translate(-50%, 0); background: radial-gradient(closest-side, rgba(34, 180, 60, 0.45), rgba(143, 224, 58, 0.12) 55%, transparent); filter: blur(30px); pointer-events: none; }
 .hero-inner { text-align: center; display: flex; flex-direction: column; align-items: center; }
 .hero-pill { display: inline-flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.04); font-size: 13.5px; color: #d0d5dd; margin-bottom: 30px; transition: border-color 0.2s; }
@@ -211,7 +206,6 @@
 /* CTA */
 .cta-wrap { padding: 110px 0; }
 .cta { position: relative; overflow: hidden; isolation: isolate; background: var(--night); color: #fff; border-radius: 28px; padding: 80px 40px; text-align: center; }
-.cta .hero-grid-bg { mask-image: radial-gradient(ellipse 60% 70% at 50% 50%, #000 20%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse 60% 70% at 50% 50%, #000 20%, transparent 75%); }
 .cta-glow { position: absolute; z-index: -1; left: 50%; bottom: -60%; width: 900px; height: 600px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(34, 180, 60, 0.55), rgba(143, 224, 58, 0.15) 60%, transparent); filter: blur(20px); }
 .cta-content { display: flex; flex-direction: column; align-items: center; }
 .cta-spark { color: var(--accent-2); margin-bottom: 18px; }
@@ -321,11 +315,15 @@
   .shell { width: calc(100% - 32px); }
   .nav-toggle { display: inline-grid !important; }
   .nav-actions .nav-login { display: none; }
+  .nav { gap: 12px; }
+  .nav-actions { gap: 10px; }
   .nav-actions .btn { height: 34px; padding: 0 12px; font-size: 13.5px; }
   .nav-links { display: none; position: absolute; top: 66px; left: 0; right: 0; flex-direction: column; gap: 0; background: var(--night); border-bottom: 1px solid var(--night-line); padding: 8px 16px 16px; }
   .nav-links.open { display: flex; }
   .nav-links a { padding: 14px 4px; border-bottom: 1px solid var(--night-line); font-size: 16px; border-radius: 0; }
   .nav-links .mobile-nav-only { display: block !important; border-bottom: none; color: #fff; font-weight: 600; }
+  .nav-links .nav-cta.mobile-nav-only { display: flex !important; justify-content: center; margin-top: 10px; padding: 0; height: 46px; align-items: center; border-radius: 10px; background: #fff; color: var(--ink); }
+  .nav-links .nav-cta.mobile-nav-only:hover { background: #e2f4e6; color: var(--ink); }
   .hero { padding-top: 56px; }
   .hero-pill { font-size: 12.5px; margin-bottom: 22px; }
   .lead { font-size: 16.5px; }
@@ -363,7 +361,6 @@
    ===================================================================== */
 @keyframes rise-in { from { opacity: 0; transform: translateY(26px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes stage-in { from { opacity: 0; transform: translateY(80px) scale(0.96); } to { opacity: 1; transform: none; } }
-@keyframes grid-pan { from { background-position: 0 0, 0 0; } to { background-position: 0 56px, 56px 0; } }
 @keyframes breathe { 0%, 100% { opacity: 0.85; transform: translate(-50%, 0) scale(1); } 50% { opacity: 1; transform: translate(-50%, -2%) scale(1.07); } }
 @keyframes shimmer { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
@@ -385,7 +382,6 @@
 .hero .hero-actions { animation-delay: 0.6s; }
 .hero-points { animation-delay: 0.75s; }
 .hero-stage { animation: stage-in 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.7s both; }
-.hero .hero-grid-bg { animation: grid-pan 14s linear infinite; }
 .hero-glow { animation: breathe 9s ease-in-out infinite; }
 .gradient-text { background-size: 200% 100%; animation: shimmer 6s ease-in-out infinite alternate; }
 .hero .gradient-text { animation: rise-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both, shimmer 6s ease-in-out 1.2s infinite alternate; }
@@ -456,7 +452,6 @@
 
 /* CTA */
 .cta-glow { animation: breathe 8s ease-in-out infinite; }
-.cta .hero-grid-bg { animation: grid-pan 18s linear infinite; }
 .cta-spark { animation: float 4s ease-in-out infinite; }
 
 /* FAQ: weiches Aufklappen */
@@ -469,6 +464,16 @@
 }
 
 /* ---------- Logo im Hero: Bänder fliegen ein, danach leichtes Schweben ---------- */
+.hero-logo { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 0 auto 26px; }
+.hero-logo svg.vm-animated { filter: drop-shadow(0 14px 34px rgba(110, 220, 60, 0.32)); animation: float 6s ease-in-out 2.2s infinite; overflow: visible; }
+.hero-logo-word { display: inline-flex; align-items: center; gap: 12px; color: #fff; animation: rise-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.9s both; }
+.hero-logo-word em { font-style: normal; font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: 0.32em; text-transform: uppercase; color: #6fdc45; }
+@media (max-width: 700px) {
+  .hero-logo { gap: 10px; margin-bottom: 20px; }
+  .hero-logo svg.vm-animated { height: 60px; width: auto; }
+  .hero-logo-word svg { height: 15px; width: auto; }
+  .hero-logo-word em { font-size: 12px; }
+}
 .vm-animated path { transform-box: fill-box; transform-origin: center; }
 .vm-animated .vm-1 { animation: vm-in-left 1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s both; }
 .vm-animated .vm-2 { animation: vm-in-left 1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both; }
@@ -477,7 +482,7 @@
 @keyframes vm-in-left { from { opacity: 0; transform: translate(-28%, -18%) scale(0.92); } to { opacity: 1; transform: none; } }
 @keyframes vm-in-right { from { opacity: 0; transform: translate(28%, -18%) scale(0.92); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .vm-animated path { animation: none !important; }
+  .vm-animated path, .hero-logo svg.vm-animated, .hero-logo-word { animation: none !important; }
 }
 
 /* ---------- Widerruf ---------- */
@@ -610,3 +615,8 @@
 .site-header a:focus-visible, .site-header button:focus-visible, .hero a:focus-visible, .section-dark a:focus-visible, .cta a:focus-visible, .site-footer a:focus-visible { outline-color: #8fe03a; }
 .skip-link { position: absolute; left: 12px; top: 12px; z-index: 100; padding: 10px 16px; border-radius: 10px; background: #fff; color: var(--ink); font-weight: 600; font-size: 14px; }
 .skip-link:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Schmale Handys: Platz für Logo und Menü – „Kostenlos starten“ steckt dann im Menü */
+@media (max-width: 520px) {
+  .nav-actions .btn-primary { display: none; }
+}

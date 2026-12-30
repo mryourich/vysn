@@ -22,7 +22,8 @@ export function SiteHeader() {
         <Brand />
         <nav className={`nav-links${open ? ' open' : ''}`} onClick={() => setOpen(false)}>
           {LINKS.map(([href, label]) => <a key={href} href={`/${href}`}>{label}</a>)}
-          <Link href="/app" className="nav-login mobile-nav-only">Zur Anwendung</Link>
+          <Link href="/app" className="nav-login mobile-nav-only">Anmelden</Link>
+          <Link href="/app" className="nav-cta mobile-nav-only">Kostenlos starten</Link>
         </nav>
         <div className="nav-actions">
           <Link href="/app" className="nav-login">Anmelden</Link>

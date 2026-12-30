@@ -42,9 +42,12 @@ export default function Home() {
 
       {/* ---------- Hero ---------- */}
       <section className="hero">
-        <div className="hero-grid-bg" aria-hidden="true" />
         <div className="hero-glow" aria-hidden="true" />
         <div className="shell hero-inner">
+          <div className="hero-logo" aria-label="VYSNER One">
+            <VysnMark height={88} animated />
+            <span className="hero-logo-word"><VysnWordmark height={20} /><em>One</em></span>
+          </div>
           <a href="#betrieb" className="hero-pill"><span>Neu</span> Zeiterfassung, Kassabuch & Fahrtenbuch <ArrowRight size={14} /></a>
           <h1><span className="hero-line">Rechnungen & Buchhaltung</span><span className="hero-line gradient-text">für Österreichs Betriebe.</span></h1>
           <p className="lead">Angebote und Rechnungen schreiben, Belege fotografieren, Zahlungen abgleichen – und Ihre Steuerberatung bekommt alles fertig für BMD oder RZL. Vom Kleinunternehmer bis zur GmbH.</p>
@@ -330,7 +333,6 @@ export default function Home() {
       {/* ---------- CTA ---------- */}
       <section id="kontakt" className="shell cta-wrap">
         <div className="cta" data-reveal="scale">
-          <div className="hero-grid-bg" aria-hidden="true" />
           <div className="cta-glow" aria-hidden="true" />
           <div className="cta-content">
             <VysnMark height={40} />
